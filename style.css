@@ -1221,3 +1221,15 @@ dialog p {
 #library button.report{grid-column:1/-1;justify-self:end;color:var(--mute);font-size:12px;background:none;padding:2px 6px}
 #library button.report:hover{color:#c53341;text-decoration:underline}
 #notices p{white-space:pre-wrap;overflow-wrap:anywhere}
+.privacy{border:1px solid var(--line);padding:14px;border-radius:14px;min-width:0;margin:12px 0}
+.privacy legend{font-weight:700;padding:0 5px}.privacy small,#unlock p{display:block;font-weight:400;color:var(--mute);line-height:1.55}
+.privacy label{margin:6px 0}.privacy input[type=radio]{margin:0 7px 0 0;width:auto;accent-color:var(--blue)}
+#unlock{max-width:420px;text-align:center}#unlock label{text-align:left}#unlock h2{overflow-wrap:anywhere}
+#unlockError,#mismatch{color:#cc3652;font-weight:600;font-size:14px}
+.lockicon{display:inline-grid;place-items:center;border-radius:15px;background:var(--soft);color:var(--blue);padding:14px;margin-bottom:12px}
+#library article.locked .cover:before{content:'LOCKED  /  PDF';letter-spacing:1px}
+#library article.locked[data-kind=link] .cover:before{content:'LOCKED  /  LINK';letter-spacing:1px}
+#library article.locked .main{display:flex;align-items:center;justify-content:center;gap:6px}
+#library article.locked .main svg{width:15px;height:15px}
+#external{display:inline-block;background:var(--blue);border-radius:10px;color:var(--on);padding:10px 16px;text-decoration:none}
+#dest{overflow-wrap:anywhere}

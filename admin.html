@@ -535,6 +535,22 @@
         <div id="content"></div>
       </main>
     </div>
+    <dialog id="secret">
+      <h2>Note password</h2>
+      <p>Share only with intended readers.</p>
+      <pre
+        id="codeValue"
+        style="
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+          user-select: all;
+          background: #f0edff;
+          padding: 16px;
+          border-radius: 10px;
+        "
+      ></pre>
+      <button onclick="this.closest('dialog').close()">Hide password</button>
+    </dialog>
     <dialog id="modal">
       <form id="editor">
         <h2 id="title"></h2>
@@ -694,6 +710,7 @@
           reject: "Reject submissions",
         },
         Resources: {
+          passwords: "View note passwords and locked content",
           edit: "Edit details and links",
           replace: "Replace PDFs",
           deleteNote: "Delete published resources",
@@ -725,7 +742,7 @@
         const map = {
           Overview: true,
           Approvals: can("approve", "reject"),
-          Resources: can("edit", "replace", "deleteNote"),
+          Resources: can("passwords", "edit", "replace", "deleteNote"),
           Reports: can("dismiss"),
           Sections: can("section", "rename", "move", "deleteSection"),
           Notices: can("notice", "deleteNotice"),
@@ -876,13 +893,26 @@
             el(
               $("fields"),
               "small",
-              "Approval or rejection includes viewing pending files. Changing the approval policy can let future submissions publish automatically.",
+              "Locked files also require the note password permission. Approval or rejection includes viewing public submissions. Changing the approval policy can let future submissions publish automatically.",
             );
           },
           u ? "updateStaff" : "createStaff",
           u ? { version: u.version } : {},
         );
       }
+      async function reveal(id) {
+        try {
+          const result = await api("noteCode", { id });
+          if (!token) return;
+          $("codeValue").textContent = result.code;
+          $("secret").showModal();
+        } catch (e) {
+          msg(e.message);
+        }
+      }
+      $("secret").onclose = () => {
+        $("codeValue").textContent = "";
+      };
       async function pendingFile(id, part) {
         try {
           msg("Preparing private file…");
@@ -1283,14 +1313,22 @@
         };
         const file = (id) =>
           "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view";
-        if (n.pending && n.file)
+        if (n.locked) {
+          el(a, "span", "Locked", "tag warn");
+          if (can("passwords")) btn(a, "View password", () => reveal(n.id));
+        }
+        if ((n.pending || n.locked) && n.file)
           btn(a, "Review PDF", () => pendingFile(n.id, "file"));
-        else link(n.url ? "Link" : "PDF", n.url || file(n.file));
-        if (n.pending && n.cover)
+        else if (n.url || n.file)
+          link(n.url ? "Link" : "PDF", n.url || file(n.file));
+        if ((n.pending || n.locked) && n.cover)
           btn(a, "Review cover", () => pendingFile(n.id, "cover"));
         else if (n.cover) link("Cover", file(n.cover));
         const id = n.id;
-        if (can("edit") || (can("replace") && n.file))
+        if (
+          (!n.locked || can("passwords")) &&
+          (can("edit") || (can("replace") && n.file))
+        )
           btn(a, can("edit") ? "Edit" : "Replace PDF", () =>
             form(
               "Edit resource",

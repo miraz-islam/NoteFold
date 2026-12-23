@@ -9,7 +9,7 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,800&family=Caveat:wght@600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=console10" />
+    <link rel="stylesheet" href="style.css?v=private11" />
     <script>
       let t;
       try {
@@ -180,6 +180,54 @@
             ><input type="radio" name="mode" value="link" />Web link</label
           >
         </div>
+        <fieldset class="privacy">
+          <legend>Who can open this?</legend>
+          <label
+            ><input
+              type="radio"
+              name="access"
+              id="publicMode"
+              value="public"
+              checked
+            />Public</label
+          >
+          <label
+            ><input
+              type="radio"
+              name="access"
+              id="protectedMode"
+              value="protected"
+            />Password protected</label
+          >
+          <div id="privateFields" hidden>
+            <small
+              >Title, contributor and section stay visible. The owner and
+              permitted sub-admins can view this password. Use a new code, never
+              your personal password. Share it privately. External links can
+              still be forwarded.</small
+            >
+            <label
+              >Note password<input
+                id="accessCode"
+                type="password"
+                minlength="8"
+                maxlength="100"
+                autocomplete="new-password"
+                placeholder="At least 8 characters"
+                required
+                disabled
+            /></label>
+            <label
+              >Confirm password<input
+                id="confirmCode"
+                type="password"
+                autocomplete="new-password"
+                required
+                disabled
+            /></label>
+            <div id="mismatch" role="alert"></div>
+          </div>
+        </fieldset>
         <label id="urlField" hidden
           >Resource link<input
             type="url"
@@ -230,6 +278,36 @@
           Cancel
         </button>
       </form>
+    </dialog>
+    <dialog id="unlock">
+      <span class="lockicon" id="lockicon"></span>
+      <h2 id="lockedTitle"></h2>
+      <form id="unlockForm">
+        <p>Ask the contributor for this resource’s password.</p>
+        <label
+          >Note password<input
+            id="entry"
+            type="password"
+            autocomplete="off"
+            required
+            autofocus
+        /></label>
+        <p id="unlockError" role="alert"></p>
+        <button id="unlockBtn">Unlock</button>
+      </form>
+      <div id="unlockedLink" hidden>
+        <p id="dest"></p>
+        <a id="external" target="_blank" rel="noopener noreferrer"
+          >Open link ↗</a
+        >
+      </div>
+      <button
+        type="button"
+        class="secondary"
+        onclick="this.closest('dialog').close()"
+      >
+        Close
+      </button>
     </dialog>
     <dialog id="preview">
       <h2 id="previewTitle"></h2>
@@ -396,18 +474,21 @@
             )) {
               const card = el("article", "", group);
               card.dataset.id = n.id;
-              card.dataset.kind = n.url
-                ? "link"
-                : /lecture/i.test(sub.title)
-                  ? "lecture"
-                  : /note/i.test(sub.title)
-                    ? "note"
-                    : "";
+              card.classList.toggle("locked", !!n.locked);
+              card.dataset.kind =
+                n.url || n.isLink
+                  ? "link"
+                  : /lecture/i.test(sub.title)
+                    ? "lecture"
+                    : /note/i.test(sub.title)
+                      ? "note"
+                      : "";
               card.dataset.label = s.title;
               const cover = btn(card, "", () => preview(n));
               cover.setAttribute(
                 "aria-label",
-                (n.url ? "Open link " : "Preview ") + n.title,
+                (n.locked ? "Unlock " : n.url ? "Open link " : "Preview ") +
+                  n.title,
               );
               el("strong", n.title, cover);
               cover.className = "cover";
@@ -461,9 +542,14 @@
                   (n.date ? new Date(n.date).toLocaleDateString() : ""),
                 card,
               );
-              btn(card, n.url ? "Open link ↗" : "View PDF ↗", () =>
-                preview(n),
-              ).className = "main";
+              const openResource = btn(
+                card,
+                n.locked ? "Unlock" : n.url ? "Open link ↗" : "View PDF ↗",
+                () => preview(n),
+              );
+              openResource.className = "main";
+              if (n.locked)
+                openResource.insertAdjacentHTML("afterbegin", padlock);
               for (const value of [1, -1]) {
                 const vote = btn(card, "", () =>
                   request({ action: "vote", id: n.id, voter, value }),
@@ -514,7 +600,98 @@
         } catch {}
         return null;
       }
+      const padlock =
+        '<svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v4"/></svg>';
+      $("lockicon").innerHTML = padlock;
+      let selectedNote = null,
+        privateURL = "",
+        unlockRun = 0;
+      function ask(n) {
+        selectedNote = n;
+        $("lockedTitle").textContent = n.title;
+        $("unlockError").textContent = "";
+        $("unlockForm").reset();
+        $("unlockForm").hidden = false;
+        $("unlockedLink").hidden = true;
+        $("unlockBtn").disabled = false;
+        $("unlockBtn").textContent = "Unlock";
+        $("unlock").showModal();
+      }
+      $("unlock").onclose = () => {
+        unlockRun++;
+        selectedNote = null;
+        $("unlockForm").reset();
+        $("external").removeAttribute("href");
+        $("dest").textContent = "";
+      };
+      $("unlockForm").onsubmit = async (e) => {
+        e.preventDefault();
+        const n = selectedNote,
+          seq = ++unlockRun,
+          code = $("entry").value;
+        $("unlockBtn").disabled = true;
+        $("unlockBtn").textContent = "Checking…";
+        $("unlockError").textContent = "";
+        try {
+          const res = await fetch(API, {
+            method: "POST",
+            body: JSON.stringify({ action: "unlock", id: n.id, code }),
+          });
+          const x = await res.json();
+          if (seq !== unlockRun) return;
+          $("entry").value = "";
+          if (x.error) throw Error(x.error);
+          if (x.url) {
+            const u = safeLink(x.url);
+            if (!u) throw Error("Invalid destination.");
+            $("external").href = u.href;
+            $("dest").textContent = u.hostname;
+            $("unlockedLink").hidden = false;
+            $("unlockForm").hidden = true;
+            return;
+          }
+          if (!x.pdf) throw Error("PDF unavailable.");
+          const bin = atob(x.pdf),
+            bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bytes.length; i++) bytes[i] = bin.charCodeAt(i);
+          privateURL = URL.createObjectURL(
+            new Blob([bytes], { type: "application/pdf" }),
+          );
+          $("unlock").close();
+          $("previewTitle").textContent = n.title;
+          $("download").onclick = () => track("download", n.id);
+          $("download").download = n.title + ".pdf";
+          $("download").href = privateURL;
+          $("open").hidden = true;
+          $("frame").src = privateURL;
+          $("preview").showModal();
+        } catch (err) {
+          if (seq === unlockRun) {
+            $("unlockError").textContent = err.message;
+            $("entry").focus();
+          }
+        } finally {
+          if (seq === unlockRun) {
+            $("unlockBtn").disabled = false;
+            $("unlockBtn").textContent = "Unlock";
+          }
+        }
+      };
+      function privacy() {
+        const locked = $("protectedMode").checked;
+        $("privateFields").hidden = !locked;
+        $("accessCode").disabled = $("confirmCode").disabled = !locked;
+        $("mismatch").textContent = "";
+      }
+      $("publicMode").onchange = $("protectedMode").onchange = privacy;
+      $("uploadDialog").addEventListener("close", () => {
+        $("accessCode").value = $("confirmCode").value = "";
+        privacy();
+      });
       function preview(n) {
+        if (n.locked) return ask(n);
+        $("open").hidden = false;
+        $("download").removeAttribute("download");
         if (n.url) {
           const link = safeLink(n.url);
           if (link) window.open(link.href, "_blank", "noopener,noreferrer");
@@ -592,6 +769,17 @@
           return alert(
             "Enter a full HTTPS link, such as https://example.org/notes",
           );
+        const locked = $("protectedMode").checked,
+          code = $("accessCode").value;
+        if (
+          locked &&
+          (code.trim().length < 8 || code !== $("confirmCode").value)
+        ) {
+          $("mismatch").textContent =
+            "Use at least 8 characters and match both passwords.";
+          $("confirmCode").focus();
+          return;
+        }
         if (!link && file.size > 52428800) return alert("PDF maximum 50 MB");
         if (
           cover.size &&
@@ -603,7 +791,14 @@
         b.textContent = "Sharing…";
         try {
           const payload = {
-            action: link ? "link" : "upload",
+            action: locked
+              ? link
+                ? "protectedLink"
+                : "protectedPDF"
+              : link
+                ? "link"
+                : "upload",
+            ...(locked ? { code } : {}),
             title: f.get("title"),
             author: f.get("author"),
             section: f.get("section"),
@@ -616,6 +811,7 @@
           const result = await request(payload);
           if (result) {
             form.reset();
+            privacy();
             kind = link ? "link" : "";
             selected = subSelected = "";
             savedOnly = false;
@@ -793,6 +989,12 @@
       });
       $("preview").addEventListener("close", () => {
         $("frame").src = "about:blank";
+        $("download").removeAttribute("href");
+        $("open").removeAttribute("href");
+        if (privateURL) {
+          URL.revokeObjectURL(privateURL);
+          privateURL = "";
+        }
       });
     </script>
   </body>
