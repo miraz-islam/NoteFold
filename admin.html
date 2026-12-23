@@ -705,6 +705,11 @@
         if (confirm(t)) run(a, args);
       }
       const grants = {
+        Community: {
+          moderateRequests: "Moderate note requests",
+          handleCorrections: "Review and resolve corrections",
+          verifyContributors: "Award or revoke verified badges",
+        },
         Submissions: {
           approve: "Approve submissions",
           reject: "Reject submissions",
@@ -744,6 +749,11 @@
           Approvals: can("approve", "reject"),
           Resources: can("passwords", "edit", "replace", "deleteNote"),
           Reports: can("dismiss"),
+          Community: can(
+            "moderateRequests",
+            "handleCorrections",
+            "verifyContributors",
+          ),
           Sections: can("section", "rename", "move", "deleteSection"),
           Notices: can("notice", "deleteNotice"),
           Analytics: can("analytics"),
@@ -940,6 +950,158 @@
         }
       }
 
+      let clubPage = "";
+      function adminClub() {
+        const tabs = [
+          ["moderateRequests", "Requests"],
+          ["handleCorrections", "Corrections"],
+          ["verifyContributors", "Contributors"],
+        ].filter(([k]) => can(k));
+        if (!tabs.some((t) => t[0] === clubPage)) clubPage = tabs[0][0];
+        const bar = el(root, "div", "", "actions");
+        bar.style.marginBottom = "16px";
+        for (const [k, t] of tabs)
+          btn(
+            bar,
+            t,
+            () => {
+              clubPage = k;
+              render();
+            },
+            k === clubPage ? "" : "alt",
+          );
+        if (clubPage === "moderateRequests") {
+          const s = box("Note requests");
+          el(
+            s,
+            "p",
+            "New requests follow your upload approval policy. Only a published public reply marks a request answered.",
+          );
+          if (!d.requests.length) el(s, "small", "No note requests yet.");
+          for (const q of d.requests) {
+            const sub = d.sections.find((x) => x.id === q.section),
+              par = d.sections.find((x) => x.id === sub?.parent);
+            const a = row(
+              s,
+              q.title,
+              [par?.title, sub?.title, date(q.date), q.details]
+                .filter(Boolean)
+                .join(" · "),
+            );
+            el(
+              a,
+              "span",
+              q.pending ? "Pending" : q.answer ? "Answered" : "Open",
+              "tag" + (q.pending ? " warn" : ""),
+            );
+            if (q.pending)
+              btn(
+                a,
+                "Approve request",
+                () => run(clubPage, { id: q.id, task: "approve" }),
+                "",
+              );
+            btn(
+              a,
+              q.pending ? "Reject request" : "Remove request",
+              () =>
+                confirmRun(
+                  "Remove this request? Any notes shared in response will remain in the library.",
+                  clubPage,
+                  { id: q.id, task: "remove" },
+                ),
+              "danger",
+            );
+          }
+        } else if (clubPage === "handleCorrections") {
+          const s = box("Correction inbox");
+          el(
+            s,
+            "p",
+            "Review each suggestion privately. Edit or replace the resource in Resources if needed, then mark the suggestion resolved. Resolving does not edit the file.",
+          );
+          if (!d.corrections.length)
+            el(s, "small", "No suggestions to review.");
+          for (const c of [...d.corrections].sort(
+            (a, b) => Number(a.resolved) - Number(b.resolved),
+          )) {
+            const item = d.notes.find((x) => x.id === c.note);
+            const a = row(
+              s,
+              item?.title || c.title,
+              [date(c.date), c.details].join(" · "),
+            );
+            el(
+              a,
+              "span",
+              c.resolved ? "Resolved" : "Open",
+              c.resolved ? "tag" : "tag warn",
+            );
+            if (item && visible("Resources"))
+              btn(a, "Review resource", () => {
+                go("Resources");
+                const input = root.querySelector("input[type=search]");
+                input.value = item.title;
+                input.oninput();
+              });
+            btn(a, c.resolved ? "Reopen" : "Resolve", () =>
+              run(clubPage, {
+                id: c.id,
+                task: c.resolved ? "reopen" : "resolve",
+              }),
+            );
+            btn(
+              a,
+              "Dismiss",
+              () =>
+                confirmRun("Remove this suggestion?", clubPage, {
+                  id: c.id,
+                  task: "dismiss",
+                }),
+              "danger",
+            );
+          }
+        } else {
+          const s = box("Verified contributors");
+          el(
+            s,
+            "p",
+            "Confirm the contributor and a sample upload before awarding a badge. Profiles use a browser and display name. A matching name alone does not carry a badge. Earlier uploads without a profile cannot be verified.",
+          );
+          if (!d.leaders.length) el(s, "small", "No named contributors yet.");
+          for (const u of d.leaders) {
+            const a = row(
+              s,
+              u.name,
+              (u.legacy ? "Earlier uploads" : "#" + u.id.slice(0, 6)) +
+                " · " +
+                u.count +
+                " resources · " +
+                u.thanks +
+                " thanks · " +
+                u.example,
+            );
+            if (u.legacy) continue;
+            if (u.verified) el(a, "span", "Verified", "tag");
+            btn(
+              a,
+              u.verified ? "Revoke badge" : "Verify contributor",
+              () =>
+                confirmRun(
+                  (u.verified ? "Revoke the badge for " : "Verify ") +
+                    u.name +
+                    " #" +
+                    u.id.slice(0, 6) +
+                    "?",
+                  clubPage,
+                  { id: u.id, verified: !u.verified },
+                ),
+              u.verified ? "danger" : "",
+            );
+          }
+        }
+      }
+
       const icons = [
         "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
         "M3 4h18v16H3zM7 12l3 3 7-7",
@@ -951,6 +1113,7 @@
         "M4 5q8-5 16 0v14q-8 5-16 0zM4 5q8 5 16 0M4 12q8 5 16 0",
         "M3 7h18M3 17h18M8 4v6M16 14v6",
         "M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M2 21v-2a7 5 0 0 1 14 0v2M19 6v8m-4-4h8",
+        "M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M2 21c0-9 16-9 16 0m-1-17q6 3 0 7m2 4q3 1 3 6",
       ];
       function render() {
         if (!visible(page)) page = "Overview";
@@ -979,6 +1142,7 @@
           "Backups",
           "Settings",
           "Sub-admins",
+          "Community",
         ].forEach((t, i) => {
           if (!visible(t)) return;
           const b = btn($("nav"), t, () => go(t), page === t ? "active" : "");
@@ -988,9 +1152,16 @@
               icons[i] +
               '"/></svg>',
           );
+          if (t === "Community") {
+            const todo =
+              (d.requests || []).filter((r) => r.pending).length +
+              (d.corrections || []).filter((r) => !r.resolved).length;
+            if (todo) el(b, "b", todo);
+          }
           if (i === 1 || i === 3)
             el(b, "b", i === 1 ? pending.length : d.reports.length);
         });
+        if (page === "Community") return adminClub();
         if (page === "Sub-admins") return team();
         if (page === "Overview") {
           if (!d.me.owner) return assigned();
@@ -1297,6 +1468,8 @@
             n.author,
             parent?.title,
             sub?.title,
+            n.thanks + " thanks",
+            n.verified ? "Verified contributor" : "",
             n.up + " positive",
             n.down + " negative",
             n.url,
@@ -1334,7 +1507,14 @@
               "Edit resource",
               () => {
                 field("Title", "title", "text", n.title);
-                field("Contributor", "author", "text", n.author);
+                field("Contributor", "author", "text", n.author).readOnly =
+                  !!n.anonymous;
+                if (!n.anonymous)
+                  el(
+                    $("fields"),
+                    "small",
+                    "Changing the name detaches this note from its contributor profile and badge.",
+                  );
                 const sel = field("Subsection", "section", "select");
                 for (const x of d.sections.filter((x) => x.parent))
                   sel.add(
