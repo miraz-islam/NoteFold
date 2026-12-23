@@ -1,14 +1,974 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NoteFold — Administration</title><style>*{box-sizing:border-box}body{margin:0;background:#faf9fc;color:#201c32;font:15px/1.5 system-ui,sans-serif}header{background:white;border-bottom:1px solid #e8e5ef}.top{max-width:1240px;margin:auto;display:flex;align-items:center;gap:16px;padding:18px 24px}.brand{font-size:25px;font-weight:850;letter-spacing:-1px;color:inherit;text-decoration:none;white-space:nowrap}.logo{display:inline-block;background:#7045e8;color:white;border-radius:8px;padding:0 8px;transform:rotate(-12deg)}.tabs{display:flex;gap:10px;margin:auto}.tabs button,.secondary{background:transparent;color:#6550ba}.tabs button:hover{background:#eee9ff}main{max-width:1240px;margin:auto;padding:30px 24px 70px}.hero{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;background:linear-gradient(110deg,#f0ebfc,#e3dbfa);border-radius:24px;padding:30px 42px;overflow:hidden;min-height:240px}.hero h1{font-size:clamp(34px,5vw,52px);letter-spacing:-2px;margin:0}.hero p{color:#666075;font-size:17px;margin:8px 0 24px}.hero input{background:white;padding:17px;border:1px solid #e4dff0;border-radius:12px}.art svg{width:100%;display:block}.heading{display:flex;align-items:center;justify-content:space-between;margin:30px 0 15px}h2{font-size:23px;letter-spacing:-.5px;margin:0}h3{font-size:16px;margin:12px 0}#collections{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}#collections button{background:white;border:1px solid #e5e1ec;color:#252034;text-align:left;padding:20px;border-radius:14px;min-height:95px;box-shadow:0 2px 5px #24184c06}#collections small{display:block;color:#797386;font-weight:400;margin-left:24px}#library section{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:20px 0}#library section>h2,#library section>h3{grid-column:1/-1}article{background:white;border:1px solid #e5e1ec;border-radius:15px;overflow:hidden;padding:12px;display:flex;flex-wrap:wrap;gap:7px;align-content:start}article .cover{width:100%;height:110px;background:repeating-linear-gradient(0deg,#e9e3fa 0px,#e9e3fa 1px,#f5f1ff 1px,#f5f1ff 22px);display:grid;place-items:center;color:#6743c8;font-weight:800;font-size:11px;border-radius:9px}article h3,article small,article div{width:100%;margin:0;overflow-wrap:anywhere}article small{color:#797386}button,a#download,a#open{border:0;border-radius:9px;background:#6840df;color:white;padding:10px 15px;font:inherit;font-weight:650;cursor:pointer;text-decoration:none}button:hover{filter:brightness(.95)}article button{font-size:12px;padding:7px 9px;background:#eee9ff;color:#6041c3}input,select{width:100%;border:1px solid #ded9e9;border-radius:9px;padding:12px;font:inherit;background:white}label{display:block;margin:12px 0;font-weight:600}dialog{border:0;border-radius:18px;padding:28px;width:min(540px,94vw);box-shadow:0 20px 80px #20143855}dialog::backdrop{background:#241b4188}#preview{width:min(1000px,95vw)}iframe{width:100%;height:65vh;border:0;margin-top:15px}#status{color:#777185;font-size:13px}#status.error{color:#a53c36;background:#fff0ef;padding:12px;border-radius:8px}#admin,.notice{background:white;border:1px solid #e5e1ec;border-radius:15px;padding:20px;margin:20px 0}#manage button,#notices button{margin:4px}[hidden]{display:none!important}@media(max-width:850px){#collections,#library section{grid-template-columns:repeat(2,minmax(0,1fr))}.top{flex-wrap:wrap}.tabs{order:3;width:100%;justify-content:center}.hero{padding:24px}}@media(max-width:520px){main{padding:18px 14px}.hero{grid-template-columns:1fr}.art{display:none}.top{gap:8px;padding:12px}.brand{margin-right:auto;font-size:20px}.top button{padding:8px;font-size:12px}#collections button{padding:12px}#library section{grid-template-columns:1fr}}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>NoteFold — Administration</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #faf9fc;
+        color: #201c32;
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+      }
+      header {
+        background: white;
+        border-bottom: 1px solid #e8e5ef;
+      }
+      .top {
+        max-width: 1240px;
+        margin: auto;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 18px 24px;
+      }
+      .brand {
+        font-size: 25px;
+        font-weight: 850;
+        letter-spacing: -1px;
+        color: inherit;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .logo {
+        display: inline-block;
+        background: #7045e8;
+        color: white;
+        border-radius: 8px;
+        padding: 0 8px;
+        transform: rotate(-12deg);
+      }
+      .tabs {
+        display: flex;
+        gap: 10px;
+        margin: auto;
+      }
+      .tabs button,
+      .secondary {
+        background: transparent;
+        color: #6550ba;
+      }
+      .tabs button:hover {
+        background: #eee9ff;
+      }
+      main {
+        max-width: 1240px;
+        margin: auto;
+        padding: 30px 24px 70px;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        align-items: center;
+        background: linear-gradient(110deg, #f0ebfc, #e3dbfa);
+        border-radius: 24px;
+        padding: 30px 42px;
+        overflow: hidden;
+        min-height: 240px;
+      }
+      .hero h1 {
+        font-size: clamp(34px, 5vw, 52px);
+        letter-spacing: -2px;
+        margin: 0;
+      }
+      .hero p {
+        color: #666075;
+        font-size: 17px;
+        margin: 8px 0 24px;
+      }
+      .hero input {
+        background: white;
+        padding: 17px;
+        border: 1px solid #e4dff0;
+        border-radius: 12px;
+      }
+      .art svg {
+        width: 100%;
+        display: block;
+      }
+      .heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 30px 0 15px;
+      }
+      h2 {
+        font-size: 23px;
+        letter-spacing: -0.5px;
+        margin: 0;
+      }
+      h3 {
+        font-size: 16px;
+        margin: 12px 0;
+      }
+      #collections {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+      }
+      #collections button {
+        background: white;
+        border: 1px solid #e5e1ec;
+        color: #252034;
+        text-align: left;
+        padding: 20px;
+        border-radius: 14px;
+        min-height: 95px;
+        box-shadow: 0 2px 5px #24184c06;
+      }
+      #collections small {
+        display: block;
+        color: #797386;
+        font-weight: 400;
+        margin-left: 24px;
+      }
+      #library section {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+        margin: 20px 0;
+      }
+      #library section > h2,
+      #library section > h3 {
+        grid-column: 1/-1;
+      }
+      article {
+        background: white;
+        border: 1px solid #e5e1ec;
+        border-radius: 15px;
+        overflow: hidden;
+        padding: 12px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        align-content: start;
+      }
+      article .cover {
+        width: 100%;
+        height: 110px;
+        background: repeating-linear-gradient(
+          0deg,
+          #e9e3fa 0px,
+          #e9e3fa 1px,
+          #f5f1ff 1px,
+          #f5f1ff 22px
+        );
+        display: grid;
+        place-items: center;
+        color: #6743c8;
+        font-weight: 800;
+        font-size: 11px;
+        border-radius: 9px;
+      }
+      article h3,
+      article small,
+      article div {
+        width: 100%;
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      article small {
+        color: #797386;
+      }
+      button,
+      a#download,
+      a#open {
+        border: 0;
+        border-radius: 9px;
+        background: #6840df;
+        color: white;
+        padding: 10px 15px;
+        font: inherit;
+        font-weight: 650;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      button:hover {
+        filter: brightness(0.95);
+      }
+      article button {
+        font-size: 12px;
+        padding: 7px 9px;
+        background: #eee9ff;
+        color: #6041c3;
+      }
+      input,
+      select {
+        width: 100%;
+        border: 1px solid #ded9e9;
+        border-radius: 9px;
+        padding: 12px;
+        font: inherit;
+        background: white;
+      }
+      label {
+        display: block;
+        margin: 12px 0;
+        font-weight: 600;
+      }
+      dialog {
+        border: 0;
+        border-radius: 18px;
+        padding: 28px;
+        width: min(540px, 94vw);
+        box-shadow: 0 20px 80px #20143855;
+      }
+      dialog::backdrop {
+        background: #241b4188;
+      }
+      #preview {
+        width: min(1000px, 95vw);
+      }
+      iframe {
+        width: 100%;
+        height: 65vh;
+        border: 0;
+        margin-top: 15px;
+      }
+      #status {
+        color: #777185;
+        font-size: 13px;
+      }
+      #status.error {
+        color: #a53c36;
+        background: #fff0ef;
+        padding: 12px;
+        border-radius: 8px;
+      }
+      #admin,
+      .notice {
+        background: white;
+        border: 1px solid #e5e1ec;
+        border-radius: 15px;
+        padding: 20px;
+        margin: 20px 0;
+      }
+      #manage button,
+      #notices button {
+        margin: 4px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 850px) {
+        #collections,
+        #library section {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .top {
+          flex-wrap: wrap;
+        }
+        .tabs {
+          order: 3;
+          width: 100%;
+          justify-content: center;
+        }
+        .hero {
+          padding: 24px;
+        }
+      }
+      @media (max-width: 520px) {
+        main {
+          padding: 18px 14px;
+        }
+        .hero {
+          grid-template-columns: 1fr;
+        }
+        .art {
+          display: none;
+        }
+        .top {
+          gap: 8px;
+          padding: 12px;
+        }
+        .brand {
+          margin-right: auto;
+          font-size: 20px;
+        }
+        .top button {
+          padding: 8px;
+          font-size: 12px;
+        }
+        #collections button {
+          padding: 12px;
+        }
+        #library section {
+          grid-template-columns: 1fr;
+        }
+      }
 
-@media(min-width:851px){.top{display:flex;flex-wrap:nowrap}.tabs{display:flex;width:auto;flex-direction:row}.hero{grid-template-columns:1.1fr 1fr;min-height:250px}.art{max-height:240px}.art svg{height:240px;width:100%}} .hero{background:linear-gradient(110deg,#f0ebfc,#e3dbfa);color:#201c32}.top{max-width:1400px}main{max-width:1400px}.tabs button{white-space:nowrap}.tabs button:first-child{color:#6840df}.hero h1{line-height:1.15}.hero input{max-width:620px}</style><style>.tabs button.active{background:#eee8ff;color:#6035d4}.top{position:relative}.heading{gap:12px}#collections button{transition:transform .18s,box-shadow .18s,border-color .18s}#collections button:hover,article:hover{transform:translateY(-3px);box-shadow:0 8px 22px #39216c12}#collections button.active{border-color:#8055e8;background:#f3efff}article{transition:transform .18s,box-shadow .18s}article .cover{height:145px;font-size:17px;text-align:center;padding:15px;background:linear-gradient(135deg,#e9e0ff,#f9f6ff)}article:nth-of-type(3n+2) .cover{background:linear-gradient(135deg,#d9f4ec,#f5fffc);color:#167c68}article:nth-of-type(3n+3) .cover{background:linear-gradient(135deg,#ffe4c7,#fff8ed);color:#a05a20}.filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.filters button{background:white;color:#6543bf;border:1px solid #e4ddef}.filters button.active{background:#6840df;color:white}.empty{grid-column:1/-1;padding:25px;border:1px dashed #ddd4ef;border-radius:12px;color:#746b88}.stats{color:#6550ba;font-size:13px;margin-top:12px}.adminpage main{max-width:1100px}.adminpage .hero{display:none}.adminpage #admin{margin-top:0}.adminpage #manage p{padding:12px;border-bottom:1px solid #eee}.adminpage #manage button{font-size:13px}.adminpage #loginForm{max-width:440px;margin:50px auto;background:white;border:1px solid #e5e1ec;border-radius:18px;padding:30px}button:disabled{opacity:.55;cursor:wait}@media(prefers-reduced-motion:reduce){*{transition:none!important}}</style></head><body class="adminpage"><header><div class="top"><a class="brand" href="./"><span class="logo">▤</span> Notefold</a><nav class="tabs" hidden><button id="all">▤ Library</button><button id="saved">♧ Saved</button><button id="noticeTab">♧ Notice board</button></nav><button id="share" hidden>＋ Upload</button></div></header><main><form id="loginForm"><h2>Admin sign in</h2><p>Enter your administrator password.</p><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button>Sign in</button><p id="loginError" role="alert"></p></form><div id="adminContent" hidden><div class="hero"><div><h1>Study library</h1><p>Find and share notes and class lectures.</p><input id="search" placeholder="⌕  Search notes, lectures, or sections…" aria-label="Search notes"></div><div class="art" aria-hidden="true"><svg viewBox="0 0 460 220"><defs><linearGradient id="book" x2="1" y2="1"><stop stop-color="#9274ff"/><stop offset="1" stop-color="#4c24c8"/></linearGradient></defs><g transform="translate(140 15) rotate(12 100 100)"><rect x="12" y="15" width="205" height="190" rx="18" fill="#4520a7"/><rect x="18" y="15" width="194" height="181" rx="14" fill="#fff"/><rect x="8" y="0" width="205" height="181" rx="16" fill="url(#book)"/><rect x="55" y="35" width="120" height="52" rx="9" fill="#eee7ff"/><path d="M75 52h78M75 68h58" stroke="#a58af0" stroke-width="7" stroke-linecap="round"/><path d="M15 18 C-20 3,-20 33,15 26" fill="none" stroke="#c4c4d0" stroke-width="7"/><path d="M15 41 C-20 26,-20 56,15 49" fill="none" stroke="#c4c4d0" stroke-width="7"/><path d="M15 64 C-20 49,-20 79,15 72" fill="none" stroke="#c4c4d0" stroke-width="7"/><path d="M15 87 C-20 72,-20 102,15 95" fill="none" stroke="#c4c4d0" stroke-width="7"/><path d="M15 110 C-20 95,-20 125,15 118" fill="none" stroke="#c4c4d0" stroke-width="7"/><path d="M15 133 C-20 118,-20 148,15 141" fill="none" stroke="#c4c4d0" stroke-width="7"/><path d="M15 156 C-20 141,-20 171,15 164" fill="none" stroke="#c4c4d0" stroke-width="7"/></g><g transform="translate(365 12) rotate(35)"><rect width="25" height="150" rx="5" fill="#f5bd32"/><rect width="25" height="27" rx="8" fill="#ee7585"/><rect y="24" width="25" height="15" fill="#b9bac6"/><path d="M0 150h25l-12 35z" fill="#e8c49a"/><path d="M8 173h9l-4 12z" fill="#343044"/></g><path d="M20 35L112 10 70 78 57 48z" fill="#fff"/><path d="M57 48L112 10 64 59" fill="#c9c4e4"/><text x="90" y="120" fill="#f0b82f" font-size="36">✦</text><text x="415" y="110" fill="#f0b82f" font-size="32">✦</text></svg></div></div><div class="heading"><h2>Browse sections</h2><button id="clearFilter" class="secondary">View all</button></div><nav id="collections"></nav><div id="subfilters" class="filters"></div><section class="notice" id="noticePanel"><h2>Notice board</h2><div id="notices"></div></section><section id="admin" hidden><h2>Admin dashboard</h2><button id="section">Add section</button> <button id="notice">Publish notice</button> <button id="logout" class="secondary">Logout</button><div id="manage"></div></section><div class="heading"><h2>Recent uploads</h2><button class="secondary" id="retry">Refresh</button></div><p id="status" role="status"></p><div id="library"></div></div></main><dialog id="uploadDialog"><h2>Share a resource</h2><p>Upload a PDF to the community library.</p><form id="upload"><label>Title<input name="title" placeholder="Note or lecture title" required></label><label>Contributor<input name="author" placeholder="Your name" required></label><label>Collection<select name="section" id="category" required></select></label><label>PDF (maximum 5 MB)<input name="file" type="file" accept="application/pdf" required></label><button>Upload PDF</button><button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancel</button></form></dialog><dialog id="preview"><h2 id="previewTitle"></h2><a id="download" target="_blank" rel="noopener">Download PDF</a> <a id="open" target="_blank" rel="noopener">Open in Google Drive</a> <button onclick="this.closest('dialog').close()">Close</button><iframe id="frame" title="PDF preview"></iframe></dialog><script src="config.js"></script><script>const $=id=>document.getElementById(id);let data={sections:[],notes:[],notices:[]},token='';let voter=localStorage.getItem('nf-voter');if(!voter){voter=crypto.randomUUID();localStorage.setItem('nf-voter',voter)}
-function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}function btn(parent,text,fn){const b=el('button',text,parent);b.onclick=fn;return b}
-async function request(payload){$('status').classList.remove('error');$('status').textContent='Working…';try{const r=await fetch(API,payload?{method:'POST',body:JSON.stringify({...payload,token}),headers:{'Content-Type':'text/plain'}}:{});const x=await r.json();if(x.error)throw Error(x.error);if(x.sections){data=x;render()}$('status').textContent='Ready';return x}catch(e){$('status').textContent=e.message;$('status').classList.add('error');if(e.message==='Failed to fetch')$('status').textContent='Cannot connect to backend. Check the Apps Script /exec URL and public deployment permissions.';return null}}
-let selected='',subSelected='',savedOnly=false,saved=JSON.parse(localStorage.getItem('nf-saved')||'[]');function render(){ $('collections').replaceChildren();for(const s of data.sections.filter(s=>!s.parent)){const b=btn($('collections'),'📁  '+s.title+'  ›',()=>{selected=s.id;subSelected='';savedOnly=false;render()});b.classList.toggle('active',selected===s.id);b.append(el('small',data.sections.filter(x=>x.parent===s.id).length+' subsections',b))}$('subfilters').replaceChildren();if(selected){for(const sub of data.sections.filter(x=>x.parent===selected)){const b=btn($('subfilters'),sub.title,()=>{subSelected=subSelected===sub.id?'':sub.id;render()});b.classList.toggle('active',subSelected===sub.id)}}$('all').classList.toggle('active',!savedOnly);$('saved').classList.toggle('active',savedOnly);for(const id of ['notices','manage','library','category'])$(id).replaceChildren();$('admin').hidden=!token;$('adminContent').hidden=!token;$('loginForm').hidden=!!token;for(const n of data.notices){const p=el('p',n.title,$('notices'));if(token)btn(p,'Delete',()=>remove('deleteNotice',n.id))}if(!data.notices.length)el('p','No notices yet.',$('notices'));const q=$('search').value.toLowerCase();for(const s of data.sections.filter(s=>!s.parent)){if(selected&&selected!==s.id&&!token)continue;const group=el('section','',$('library'));el('h2',s.title,group);if(token){const m=el('p',s.title,$('manage'));btn(m,'Add subsection',()=>addSection(s.id));btn(m,'Rename',()=>rename(s));btn(m,'Delete',()=>remove('deleteSection',s.id))}for(const sub of data.sections.filter(x=>x.parent===s.id)){const o=el('option',s.title+' / '+sub.title,$('category'));o.value=sub.id;if(subSelected&&subSelected!==sub.id&&!token)continue;el('h3',sub.title,group);if(token){const m=el('p','↳ '+sub.title,$('manage'));btn(m,'Rename',()=>rename(sub));btn(m,'Delete',()=>remove('deleteSection',sub.id))}for(const n of data.notes.filter(n=>n.section===sub.id&&(!savedOnly||saved.includes(n.id))&&(n.title+' '+n.author+' '+s.title+' '+sub.title).toLowerCase().includes(q))){const card=el('article','',group);const cover=el('div',n.title,card);cover.className='cover';el('h3',n.title,card);btn(card,saved.includes(n.id)?'★ Saved':'☆ Save',()=>{saved=saved.includes(n.id)?saved.filter(x=>x!==n.id):[...saved,n.id];localStorage.setItem('nf-saved',JSON.stringify(saved));render()});el('small',n.author+' · '+(n.date?new Date(n.date).toLocaleDateString():''),card);el('div','',card);btn(card,'View / download',()=>preview(n));btn(card,'👍 '+n.up,()=>request({action:'vote',id:n.id,voter,value:1}));btn(card,'👎 '+n.down,()=>request({action:'vote',id:n.id,voter,value:-1}));if(token)btn(card,'Delete',()=>remove('deleteNote',n.id))}}}if(!$('library').querySelector('article')){const p=el('p',savedOnly?'No saved resources yet.':'No matching resources yet.',$('library'));p.className='empty'}}
-function preview(n){$('previewTitle').textContent=n.title;$('download').href='https://drive.google.com/uc?export=download&id='+encodeURIComponent(n.file);$('open').href='https://drive.google.com/file/d/'+encodeURIComponent(n.file)+'/view';$('frame').src='https://drive.google.com/file/d/'+encodeURIComponent(n.file)+'/preview';$('preview').showModal()}
-function remove(action,id){if(confirm('Delete this item?'))request({action,id})}function addSection(parent=''){const title=prompt('Name');if(title)request({action:'section',title,parent})}function rename(s){const title=prompt('New name',s.title);if(title)request({action:'rename',id:s.id,title})}
-$('section').onclick=()=>addSection();$('notice').onclick=()=>{const title=prompt('Notice text');if(title)request({action:'notice',title})};$('logout').onclick=()=>{token='';render()};$('loginForm').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{const x=await request({action:'login',password:new FormData(e.target).get('password')});if(x&&x.token){token=x.token;e.target.reset();await request();render()}else $('loginError').textContent=$('status').textContent}finally{b.disabled=false}};$('search').oninput=render;$('upload').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),file=f.get('file');if(file.size>5242880)return alert('Maximum 5 MB');const reader=new FileReader();reader.onload=async()=>{if(await request({action:'upload',title:f.get('title'),author:f.get('author'),section:f.get('section'),data:reader.result.split(',')[1]})){e.target.reset();$('uploadDialog').close()}};reader.readAsDataURL(file)};if(API.startsWith('https://'))request();else $('status').textContent='Setup required: edit config.js.';
+      @media (min-width: 851px) {
+        .top {
+          display: flex;
+          flex-wrap: nowrap;
+        }
+        .tabs {
+          display: flex;
+          width: auto;
+          flex-direction: row;
+        }
+        .hero {
+          grid-template-columns: 1.1fr 1fr;
+          min-height: 250px;
+        }
+        .art {
+          max-height: 240px;
+        }
+        .art svg {
+          height: 240px;
+          width: 100%;
+        }
+      }
+      .hero {
+        background: linear-gradient(110deg, #f0ebfc, #e3dbfa);
+        color: #201c32;
+      }
+      .top {
+        max-width: 1400px;
+      }
+      main {
+        max-width: 1400px;
+      }
+      .tabs button {
+        white-space: nowrap;
+      }
+      .tabs button:first-child {
+        color: #6840df;
+      }
+      .hero h1 {
+        line-height: 1.15;
+      }
+      .hero input {
+        max-width: 620px;
+      }
+    </style>
+    <style>
+      .tabs button.active {
+        background: #eee8ff;
+        color: #6035d4;
+      }
+      .top {
+        position: relative;
+      }
+      .heading {
+        gap: 12px;
+      }
+      #collections button {
+        transition:
+          transform 0.18s,
+          box-shadow 0.18s,
+          border-color 0.18s;
+      }
+      #collections button:hover,
+      article:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 22px #39216c12;
+      }
+      #collections button.active {
+        border-color: #8055e8;
+        background: #f3efff;
+      }
+      article {
+        transition:
+          transform 0.18s,
+          box-shadow 0.18s;
+      }
+      article .cover {
+        height: 145px;
+        font-size: 17px;
+        text-align: center;
+        padding: 15px;
+        background: linear-gradient(135deg, #e9e0ff, #f9f6ff);
+      }
+      article:nth-of-type(3n + 2) .cover {
+        background: linear-gradient(135deg, #d9f4ec, #f5fffc);
+        color: #167c68;
+      }
+      article:nth-of-type(3n + 3) .cover {
+        background: linear-gradient(135deg, #ffe4c7, #fff8ed);
+        color: #a05a20;
+      }
+      .filters {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 12px 0;
+      }
+      .filters button {
+        background: white;
+        color: #6543bf;
+        border: 1px solid #e4ddef;
+      }
+      .filters button.active {
+        background: #6840df;
+        color: white;
+      }
+      .empty {
+        grid-column: 1/-1;
+        padding: 25px;
+        border: 1px dashed #ddd4ef;
+        border-radius: 12px;
+        color: #746b88;
+      }
+      .stats {
+        color: #6550ba;
+        font-size: 13px;
+        margin-top: 12px;
+      }
+      .adminpage main {
+        max-width: 1100px;
+      }
+      .adminpage .hero {
+        display: none;
+      }
+      .adminpage #admin {
+        margin-top: 0;
+      }
+      .adminpage #manage p {
+        padding: 12px;
+        border-bottom: 1px solid #eee;
+      }
+      .adminpage #manage button {
+        font-size: 13px;
+      }
+      .adminpage #loginForm {
+        max-width: 440px;
+        margin: 50px auto;
+        background: white;
+        border: 1px solid #e5e1ec;
+        border-radius: 18px;
+        padding: 30px;
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: wait;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body class="adminpage">
+    <header>
+      <div class="top">
+        <a class="brand" href="./"><span class="logo">▤</span> Notefold</a>
+        <nav class="tabs" hidden>
+          <button id="all">▤ Library</button><button id="saved">♧ Saved</button
+          ><button id="noticeTab">♧ Notice board</button>
+        </nav>
+        <button id="share" hidden>＋ Upload</button>
+      </div>
+    </header>
+    <main>
+      <form id="loginForm">
+        <h2>Admin sign in</h2>
+        <p>Enter your administrator password.</p>
+        <label
+          >Password<input
+            type="password"
+            name="password"
+            autocomplete="current-password"
+            required /></label
+        ><button>Sign in</button>
+        <p id="loginError" role="alert"></p>
+      </form>
+      <div id="adminContent" hidden>
+        <div class="hero">
+          <div>
+            <h1>Study library</h1>
+            <p>Find and share notes and class lectures.</p>
+            <input
+              id="search"
+              placeholder="⌕  Search notes, lectures, or sections…"
+              aria-label="Search notes"
+            />
+          </div>
+          <div class="art" aria-hidden="true">
+            <svg viewBox="0 0 460 220">
+              <defs>
+                <linearGradient id="book" x2="1" y2="1">
+                  <stop stop-color="#9274ff" />
+                  <stop offset="1" stop-color="#4c24c8" />
+                </linearGradient>
+              </defs>
+              <g transform="translate(140 15) rotate(12 100 100)">
+                <rect
+                  x="12"
+                  y="15"
+                  width="205"
+                  height="190"
+                  rx="18"
+                  fill="#4520a7"
+                />
+                <rect
+                  x="18"
+                  y="15"
+                  width="194"
+                  height="181"
+                  rx="14"
+                  fill="#fff"
+                />
+                <rect
+                  x="8"
+                  y="0"
+                  width="205"
+                  height="181"
+                  rx="16"
+                  fill="url(#book)"
+                />
+                <rect
+                  x="55"
+                  y="35"
+                  width="120"
+                  height="52"
+                  rx="9"
+                  fill="#eee7ff"
+                />
+                <path
+                  d="M75 52h78M75 68h58"
+                  stroke="#a58af0"
+                  stroke-width="7"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M15 18 C-20 3,-20 33,15 26"
+                  fill="none"
+                  stroke="#c4c4d0"
+                  stroke-width="7"
+                />
+                <path
+                  d="M15 41 C-20 26,-20 56,15 49"
+                  fill="none"
+                  stroke="#c4c4d0"
+                  stroke-width="7"
+                />
+                <path
+                  d="M15 64 C-20 49,-20 79,15 72"
+                  fill="none"
+                  stroke="#c4c4d0"
+                  stroke-width="7"
+                />
+                <path
+                  d="M15 87 C-20 72,-20 102,15 95"
+                  fill="none"
+                  stroke="#c4c4d0"
+                  stroke-width="7"
+                />
+                <path
+                  d="M15 110 C-20 95,-20 125,15 118"
+                  fill="none"
+                  stroke="#c4c4d0"
+                  stroke-width="7"
+                />
+                <path
+                  d="M15 133 C-20 118,-20 148,15 141"
+                  fill="none"
+                  stroke="#c4c4d0"
+                  stroke-width="7"
+                />
+                <path
+                  d="M15 156 C-20 141,-20 171,15 164"
+                  fill="none"
+                  stroke="#c4c4d0"
+                  stroke-width="7"
+                />
+              </g>
+              <g transform="translate(365 12) rotate(35)">
+                <rect width="25" height="150" rx="5" fill="#f5bd32" />
+                <rect width="25" height="27" rx="8" fill="#ee7585" />
+                <rect y="24" width="25" height="15" fill="#b9bac6" />
+                <path d="M0 150h25l-12 35z" fill="#e8c49a" />
+                <path d="M8 173h9l-4 12z" fill="#343044" />
+              </g>
+              <path d="M20 35L112 10 70 78 57 48z" fill="#fff" />
+              <path d="M57 48L112 10 64 59" fill="#c9c4e4" />
+              <text x="90" y="120" fill="#f0b82f" font-size="36">✦</text>
+              <text x="415" y="110" fill="#f0b82f" font-size="32">✦</text>
+            </svg>
+          </div>
+        </div>
+        <div class="heading">
+          <h2>Browse sections</h2>
+          <button id="clearFilter" class="secondary">View all</button>
+        </div>
+        <nav id="collections"></nav>
+        <div id="subfilters" class="filters"></div>
+        <section class="notice" id="noticePanel">
+          <h2>Notice board</h2>
+          <div id="notices"></div>
+        </section>
+        <section id="admin" hidden>
+          <h2>Admin dashboard</h2>
+          <button id="section">Add section</button>
+          <button id="notice">Publish notice</button>
+          <button id="logout" class="secondary">Logout</button>
+          <div id="manage"></div>
+        </section>
+        <div class="heading">
+          <h2>Recent uploads</h2>
+          <button class="secondary" id="retry">Refresh</button>
+        </div>
+        <p id="status" role="status"></p>
+        <div id="library"></div>
+      </div>
+    </main>
+    <dialog id="uploadDialog">
+      <h2>Share a resource</h2>
+      <p>Upload a PDF to the community library.</p>
+      <form id="upload">
+        <label
+          >Title<input
+            name="title"
+            placeholder="Note or lecture title"
+            required /></label
+        ><label
+          >Contributor<input
+            name="author"
+            placeholder="Your name"
+            required /></label
+        ><label
+          >Collection<select
+            name="section"
+            id="category"
+            required
+          ></select></label
+        ><label
+          >PDF (maximum 50 MB)<input
+            name="file"
+            type="file"
+            accept="application/pdf"
+            required /></label
+        ><button>Upload PDF</button
+        ><button
+          type="button"
+          class="secondary"
+          onclick="this.closest('dialog').close()"
+        >
+          Cancel
+        </button>
+      </form>
+    </dialog>
+    <dialog id="preview">
+      <h2 id="previewTitle"></h2>
+      <a id="download" target="_blank" rel="noopener">Download PDF</a>
+      <a id="open" target="_blank" rel="noopener">Open in Google Drive</a>
+      <button onclick="this.closest('dialog').close()">Close</button
+      ><iframe id="frame" title="PDF preview"></iframe>
+    </dialog>
+    <script src="config.js"></script>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      let data = { sections: [], notes: [], notices: [] },
+        token = "";
+      let voter = localStorage.getItem("nf-voter");
+      if (!voter) {
+        voter = crypto.randomUUID();
+        localStorage.setItem("nf-voter", voter);
+      }
+      function el(tag, text, parent) {
+        const e = document.createElement(tag);
+        e.textContent = text;
+        parent.append(e);
+        return e;
+      }
+      function btn(parent, text, fn) {
+        const b = el("button", text, parent);
+        b.onclick = fn;
+        return b;
+      }
+      async function request(payload) {
+        $("status").classList.remove("error");
+        $("status").textContent = "Working…";
+        try {
+          const r = await fetch(
+            API,
+            payload
+              ? {
+                  method: "POST",
+                  body: JSON.stringify({ ...payload, token }),
+                  headers: { "Content-Type": "text/plain" },
+                }
+              : {},
+          );
+          const x = await r.json();
+          if (x.error) throw Error(x.error);
+          if (x.sections) {
+            data = x;
+            render();
+          }
+          $("status").textContent = "Ready";
+          return x;
+        } catch (e) {
+          $("status").textContent = e.message;
+          $("status").classList.add("error");
+          if (e.message === "Failed to fetch")
+            $("status").textContent =
+              "Cannot connect to backend. Check the Apps Script /exec URL and public deployment permissions.";
+          return null;
+        }
+      }
+      let selected = "",
+        subSelected = "",
+        savedOnly = false,
+        saved = JSON.parse(localStorage.getItem("nf-saved") || "[]");
+      function render() {
+        $("collections").replaceChildren();
+        for (const s of data.sections.filter((s) => !s.parent)) {
+          const b = btn($("collections"), "📁  " + s.title + "  ›", () => {
+            selected = s.id;
+            subSelected = "";
+            savedOnly = false;
+            render();
+          });
+          b.classList.toggle("active", selected === s.id);
+          b.append(
+            el(
+              "small",
+              data.sections.filter((x) => x.parent === s.id).length +
+                " subsections",
+              b,
+            ),
+          );
+        }
+        $("subfilters").replaceChildren();
+        if (selected) {
+          for (const sub of data.sections.filter(
+            (x) => x.parent === selected,
+          )) {
+            const b = btn($("subfilters"), sub.title, () => {
+              subSelected = subSelected === sub.id ? "" : sub.id;
+              render();
+            });
+            b.classList.toggle("active", subSelected === sub.id);
+          }
+        }
+        $("all").classList.toggle("active", !savedOnly);
+        $("saved").classList.toggle("active", savedOnly);
+        for (const id of ["notices", "manage", "library", "category"])
+          $(id).replaceChildren();
+        $("admin").hidden = !token;
+        $("adminContent").hidden = !token;
+        $("loginForm").hidden = !!token;
+        for (const n of data.notices) {
+          const p = el("p", n.title, $("notices"));
+          if (token) btn(p, "Delete", () => remove("deleteNotice", n.id));
+        }
+        if (!data.notices.length) el("p", "No notices yet.", $("notices"));
+        const q = $("search").value.toLowerCase();
+        for (const s of data.sections.filter((s) => !s.parent)) {
+          if (selected && selected !== s.id && !token) continue;
+          const group = el("section", "", $("library"));
+          el("h2", s.title, group);
+          if (token) {
+            const m = el("p", s.title, $("manage"));
+            btn(m, "Add subsection", () => addSection(s.id));
+            btn(m, "Rename", () => rename(s));
+            btn(m, "Delete", () => remove("deleteSection", s.id));
+          }
+          for (const sub of data.sections.filter((x) => x.parent === s.id)) {
+            const o = el("option", s.title + " / " + sub.title, $("category"));
+            o.value = sub.id;
+            if (subSelected && subSelected !== sub.id && !token) continue;
+            el("h3", sub.title, group);
+            if (token) {
+              const m = el("p", "↳ " + sub.title, $("manage"));
+              btn(m, "Rename", () => rename(sub));
+              btn(m, "Delete", () => remove("deleteSection", sub.id));
+            }
+            for (const n of data.notes.filter(
+              (n) =>
+                n.section === sub.id &&
+                (!savedOnly || saved.includes(n.id)) &&
+                (n.title + " " + n.author + " " + s.title + " " + sub.title)
+                  .toLowerCase()
+                  .includes(q),
+            )) {
+              const card = el("article", "", group);
+              const cover = el("div", n.title, card);
+              cover.className = "cover";
+              el("h3", n.title, card);
+              btn(card, saved.includes(n.id) ? "★ Saved" : "☆ Save", () => {
+                saved = saved.includes(n.id)
+                  ? saved.filter((x) => x !== n.id)
+                  : [...saved, n.id];
+                localStorage.setItem("nf-saved", JSON.stringify(saved));
+                render();
+              });
+              el(
+                "small",
+                n.author +
+                  " · " +
+                  (n.date ? new Date(n.date).toLocaleDateString() : ""),
+                card,
+              );
+              el("div", "", card);
+              if (n.url)
+                el("small", safeLink(n.url)?.hostname || "Invalid link", card);
+              btn(card, n.url ? "Open link ↗" : "View / download", () =>
+                preview(n),
+              );
+              btn(card, "👍 " + n.up, () =>
+                request({ action: "vote", id: n.id, voter, value: 1 }),
+              );
+              btn(card, "👎 " + n.down, () =>
+                request({ action: "vote", id: n.id, voter, value: -1 }),
+              );
+              if (token) btn(card, "Delete", () => remove("deleteNote", n.id));
+            }
+          }
+        }
+        if (!$("library").querySelector("article")) {
+          const p = el(
+            "p",
+            savedOnly
+              ? "No saved resources yet."
+              : "No matching resources yet.",
+            $("library"),
+          );
+          p.className = "empty";
+        }
+      }
+      function safeLink(url) {
+        try {
+          const u = new URL(url);
+          if (
+            u.protocol === "https:" &&
+            !u.username &&
+            !u.password &&
+            u.hostname.includes(".")
+          )
+            return u;
+        } catch {}
+        return null;
+      }
+      function preview(n) {
+        if (n.url) {
+          const link = safeLink(n.url);
+          if (link) window.open(link.href, "_blank", "noopener,noreferrer");
+          else alert("Invalid link");
+          return;
+        }
+        $("previewTitle").textContent = n.title;
+        $("download").href =
+          "https://drive.google.com/uc?export=download&id=" +
+          encodeURIComponent(n.file);
+        $("open").href =
+          "https://drive.google.com/file/d/" +
+          encodeURIComponent(n.file) +
+          "/view";
+        $("frame").src =
+          "https://drive.google.com/file/d/" +
+          encodeURIComponent(n.file) +
+          "/preview";
+        $("preview").showModal();
+      }
+      function remove(action, id) {
+        if (confirm("Delete this item?")) request({ action, id });
+      }
+      function addSection(parent = "") {
+        const title = prompt("Name");
+        if (title) request({ action: "section", title, parent });
+      }
+      function rename(s) {
+        const title = prompt("New name", s.title);
+        if (title) request({ action: "rename", id: s.id, title });
+      }
+      $("section").onclick = () => addSection();
+      $("notice").onclick = () => {
+        const title = prompt("Notice text");
+        if (title) request({ action: "notice", title });
+      };
+      $("logout").onclick = () => {
+        token = "";
+        render();
+      };
+      $("loginForm").onsubmit = async (e) => {
+        e.preventDefault();
+        const b = e.target.querySelector("button");
+        b.disabled = true;
+        try {
+          const x = await request({
+            action: "login",
+            password: new FormData(e.target).get("password"),
+          });
+          if (x && x.token) {
+            token = x.token;
+            e.target.reset();
+            await request();
+            render();
+          } else $("loginError").textContent = $("status").textContent;
+        } finally {
+          b.disabled = false;
+        }
+      };
+      $("search").oninput = render;
+      $("upload").onsubmit = async (e) => {
+        e.preventDefault();
+        const f = new FormData(e.target),
+          file = f.get("file");
+        if (file.size > 52428800) return alert("Maximum 50 MB");
+        const reader = new FileReader();
+        reader.onload = async () => {
+          if (
+            await request({
+              action: "upload",
+              title: f.get("title"),
+              author: f.get("author"),
+              section: f.get("section"),
+              data: reader.result.split(",")[1],
+            })
+          ) {
+            e.target.reset();
+            $("uploadDialog").close();
+          }
+        };
+        reader.readAsDataURL(file);
+      };
+      if (API.startsWith("https://")) request();
+      else $("status").textContent = "Setup required: edit config.js.";
 
-$('share').onclick=()=>$('uploadDialog').showModal();$('all').onclick=()=>{selected='';subSelected='';savedOnly=false;render()};$('retry').onclick=()=>request();
+      $("share").onclick = () => $("uploadDialog").showModal();
+      $("all").onclick = () => {
+        selected = "";
+        subSelected = "";
+        savedOnly = false;
+        render();
+      };
+      $("retry").onclick = () => request();
 
-$('saved').onclick=()=>{selected='';subSelected='';savedOnly=true;render()};$('noticeTab').onclick=()=>{$('noticePanel').hidden=!$('noticePanel').hidden};$('clearFilter').onclick=()=>{$('search').value='';$('all').click()};document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('search').focus()}});$('preview').addEventListener('close',()=>{$('frame').src='about:blank'});
-</script></body></html>
+      $("saved").onclick = () => {
+        selected = "";
+        subSelected = "";
+        savedOnly = true;
+        render();
+      };
+      $("noticeTab").onclick = () => {
+        $("noticePanel").hidden = !$("noticePanel").hidden;
+      };
+      $("clearFilter").onclick = () => {
+        $("search").value = "";
+        $("all").click();
+      };
+      document.addEventListener("keydown", (e) => {
+        if (
+          e.key === "/" &&
+          !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)
+        ) {
+          e.preventDefault();
+          $("search").focus();
+        }
+      });
+      $("preview").addEventListener("close", () => {
+        $("frame").src = "about:blank";
+      });
+    </script>
+  </body>
+</html>

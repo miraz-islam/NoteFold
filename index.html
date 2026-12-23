@@ -9,7 +9,7 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,800&family=Caveat:wght@600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=studio8" />
+    <link rel="stylesheet" href="style.css?v=links9" />
     <script>
       let t;
       try {
@@ -60,7 +60,7 @@
             aria-hidden="true"
           >
             <path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5" /></svg
-          >Upload</button
+          >Share</button
         ><button id="theme" aria-label="Switch light or dark mode">
           <svg
             width="19"
@@ -82,7 +82,7 @@
       <div class="hero">
         <div>
           <h1>Study <span>library</span></h1>
-          <p>Find and share notes and class lectures.</p>
+          <p>Find and share notes, lectures and useful links.</p>
           <div class="finder">
             <svg
               width="19"
@@ -99,7 +99,7 @@
             ><input
               type="search"
               id="search"
-              placeholder="Search notes, lectures, or sections…"
+              placeholder="Search notes, lectures, or links…"
               aria-label="Search notes"
             /><kbd>/</kbd>
           </div>
@@ -165,8 +165,28 @@
     </main>
     <dialog id="uploadDialog">
       <h2>Share a resource</h2>
-      <p>Upload a PDF to the community library.</p>
+      <p>Choose what you want to share.</p>
       <form id="upload">
+        <div class="modes">
+          <label
+            ><input type="radio" name="mode" value="pdf" checked />PDF
+            file</label
+          ><label
+            ><input type="radio" name="mode" value="link" />Web link</label
+          >
+        </div>
+        <label id="urlField" hidden
+          >Resource link<input
+            type="url"
+            name="url"
+            placeholder="https://…"
+            maxlength="2048"
+            disabled
+            required
+          /><small
+            >Share only links that others have permission to open.</small
+          ></label
+        >
         <label
           >Title<input
             name="title"
@@ -183,8 +203,8 @@
             id="category"
             required
           ></select></label
-        ><label
-          >PDF (maximum 5 MB)<input
+        ><label id="pdfField"
+          >PDF (maximum 50 MB)<input
             name="file"
             type="file"
             accept="application/pdf"
@@ -337,20 +357,35 @@
               (n) =>
                 n.section === sub.id &&
                 (!savedOnly || saved.includes(n.id)) &&
-                (n.title + " " + n.author + " " + s.title + " " + sub.title)
+                (
+                  n.title +
+                  " " +
+                  n.author +
+                  " " +
+                  s.title +
+                  " " +
+                  sub.title +
+                  " " +
+                  (n.url || "")
+                )
                   .toLowerCase()
                   .includes(q),
             )) {
               const card = el("article", "", group);
               card.dataset.id = n.id;
-              card.dataset.kind = /lecture/i.test(sub.title)
-                ? "lecture"
-                : /note/i.test(sub.title)
-                  ? "note"
-                  : "";
+              card.dataset.kind = n.url
+                ? "link"
+                : /lecture/i.test(sub.title)
+                  ? "lecture"
+                  : /note/i.test(sub.title)
+                    ? "note"
+                    : "";
               card.dataset.label = s.title;
               const cover = btn(card, "", () => preview(n));
-              cover.setAttribute("aria-label", "Preview " + n.title);
+              cover.setAttribute(
+                "aria-label",
+                (n.url ? "Open link " : "Preview ") + n.title,
+              );
               el("strong", n.title, cover);
               cover.className = "cover";
               if (n.cover) {
@@ -383,6 +418,12 @@
               el("div", s.title + " / " + sub.title, card).className =
                 "subject";
               el("h3", n.title, card);
+              if (n.url)
+                el(
+                  "div",
+                  safeLink(n.url)?.hostname || "Invalid link",
+                  card,
+                ).className = "domain";
               btn(card, saved.includes(n.id) ? "★ Saved" : "☆ Save", () => {
                 saved = saved.includes(n.id)
                   ? saved.filter((x) => x !== n.id)
@@ -397,7 +438,9 @@
                   (n.date ? new Date(n.date).toLocaleDateString() : ""),
                 card,
               );
-              btn(card, "View PDF ↗", () => preview(n)).className = "main";
+              btn(card, n.url ? "Open link ↗" : "View PDF ↗", () =>
+                preview(n),
+              ).className = "main";
               for (const value of [1, -1]) {
                 const vote = btn(card, "", () =>
                   request({ action: "vote", id: n.id, voter, value }),
@@ -426,7 +469,26 @@
           p.className = "empty";
         }
       }
+      function safeLink(url) {
+        try {
+          const u = new URL(url);
+          if (
+            u.protocol === "https:" &&
+            !u.username &&
+            !u.password &&
+            u.hostname.includes(".")
+          )
+            return u;
+        } catch {}
+        return null;
+      }
       function preview(n) {
+        if (n.url) {
+          const link = safeLink(n.url);
+          if (link) window.open(link.href, "_blank", "noopener,noreferrer");
+          else alert("Invalid link");
+          return;
+        }
         $("previewTitle").textContent = n.title;
         $("download").href =
           "https://drive.google.com/uc?export=download&id=" +
@@ -470,6 +532,20 @@
           $("coverPreview").src = coverURL;
         }
       };
+      const formEl = $("upload");
+      function syncMode() {
+        const link = formEl.elements.mode.value === "link";
+        $("pdfField").hidden = link;
+        formEl.elements.file.disabled = link;
+        $("urlField").hidden = !link;
+        formEl.elements.url.disabled = !link;
+        formEl.querySelector("button").textContent = link
+          ? "Share link"
+          : "Upload PDF";
+      }
+      formEl
+        .querySelectorAll("[name=mode]")
+        .forEach((r) => (r.onchange = syncMode));
       $("upload").onsubmit = async (e) => {
         e.preventDefault();
         const form = e.target,
@@ -477,7 +553,13 @@
           file = f.get("file"),
           cover = f.get("cover"),
           b = form.querySelector("button");
-        if (file.size > 5242880) return alert("PDF maximum 5 MB");
+        const link = f.get("mode") === "link",
+          url = link ? safeLink(f.get("url")) : null;
+        if (link && !url)
+          return alert(
+            "Enter a full HTTPS link, such as https://example.org/notes",
+          );
+        if (!link && file.size > 52428800) return alert("PDF maximum 50 MB");
         if (
           cover.size &&
           (cover.size > 2097152 ||
@@ -485,14 +567,14 @@
         )
           return alert("Cover must be JPG or PNG, maximum 2 MB");
         b.disabled = true;
-        b.textContent = "Uploading…";
+        b.textContent = "Sharing…";
         try {
           const payload = {
-            action: "upload",
+            action: link ? "link" : "upload",
             title: f.get("title"),
             author: f.get("author"),
             section: f.get("section"),
-            data: await read64(file),
+            ...(link ? { url: url.href } : { data: await read64(file) }),
           };
           if (cover.size) {
             payload.coverData = await read64(cover);
@@ -500,6 +582,11 @@
           }
           if (await request(payload)) {
             form.reset();
+            kind = link ? "link" : "";
+            selected = subSelected = "";
+            savedOnly = false;
+            $("search").value = "";
+            render();
             $("coverPreview").hidden = true;
             if (coverURL) URL.revokeObjectURL(coverURL);
             $("uploadDialog").close();
@@ -508,7 +595,7 @@
           alert("Upload failed: " + err.message);
         } finally {
           b.disabled = false;
-          b.textContent = "Upload PDF";
+          syncMode();
         }
       };
       function sorted() {
@@ -574,6 +661,7 @@
           ["", "All"],
           ["note", "Notes"],
           ["lecture", "Lectures"],
+          ["link", "Links"],
         ])
           btn($("kinds"), t, () => {
             kind = k;
@@ -611,7 +699,12 @@
         $("status").textContent = "Setup required: edit config.js.";
       }
 
-      $("share").onclick = () => $("uploadDialog").showModal();
+      $("share").onclick = () => {
+        formEl.elements.mode.value = kind === "link" ? "link" : "pdf";
+        syncMode();
+        if (subSelected) $("category").value = subSelected;
+        $("uploadDialog").showModal();
+      };
       $("all").onclick = () => {
         selected = "";
         subSelected = "";
