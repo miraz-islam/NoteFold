@@ -9,7 +9,7 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,800&family=Caveat:wght@600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=links9" />
+    <link rel="stylesheet" href="style.css?v=console10" />
     <script>
       let t;
       try {
@@ -21,6 +21,11 @@
     </script>
   </head>
   <body>
+    <section id="offline" class="notice" hidden>
+      <h1>Back soon</h1>
+      <p>The library is undergoing maintenance. Please check again later.</p>
+      <button onclick="location.reload()">Try again</button>
+    </section>
     <header>
       <div class="top">
         <a class="brand" href="./"
@@ -270,6 +275,13 @@
           );
           const x = await r.json();
           if (x.error) throw Error(x.error);
+          if (x.maintenance) {
+            document.querySelectorAll("dialog[open]").forEach((v) => v.close());
+            $("offline").hidden = false;
+            document.querySelector("header").hidden = true;
+            document.querySelector("main").hidden = true;
+            return null;
+          }
           if (x.sections) {
             data = x;
             render();
@@ -289,6 +301,15 @@
         subSelected = "",
         savedOnly = false,
         saved = JSON.parse(localStorage.getItem("nf-saved") || "[]");
+      setInterval(() => {
+        const active = data.notices.filter(
+          (n) => !n.expires || Date.parse(n.expires) > Date.now(),
+        );
+        if (active.length !== data.notices.length) {
+          data.notices = active;
+          render();
+        }
+      }, 15000);
       function render() {
         $("collections").replaceChildren();
         for (const s of data.sections.filter((s) => !s.parent)) {
@@ -327,7 +348,9 @@
         for (const id of ["notices", "manage", "library", "category"])
           $(id).replaceChildren();
         $("admin").hidden = !token;
-        for (const n of data.notices) {
+        for (const n of data.notices.filter(
+          (x) => !x.expires || Date.parse(x.expires) > Date.now(),
+        )) {
           const p = el("p", n.title, $("notices"));
           if (token) btn(p, "Delete", () => remove("deleteNotice", n.id));
         }
@@ -454,7 +477,16 @@
                   '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10H3v11h4zm0 0 5-8q3 0 2 7h6q2 0 1 4l-2 7q0 1-3 1H7"/></svg>';
                 vote.append(String((value === 1 ? n.up : n.down) || 0));
               }
-              if (token) btn(card, "Delete", () => remove("deleteNote", n.id));
+              const report = btn(card, "Report", async () => {
+                const reason = prompt("Why are you reporting this resource?");
+                if (
+                  reason?.trim() &&
+                  (await request({ action: "report", id: n.id, reason, voter }))
+                )
+                  alert("Report sent for review.");
+              });
+              report.className = "report";
+              report.setAttribute("aria-label", "Report " + n.title);
             }
           }
         }
@@ -489,6 +521,7 @@
           else alert("Invalid link");
           return;
         }
+        $("download").onclick = () => track("download", n.id);
         $("previewTitle").textContent = n.title;
         $("download").href =
           "https://drive.google.com/uc?export=download&id=" +
@@ -580,7 +613,8 @@
             payload.coverData = await read64(cover);
             payload.coverType = cover.type;
           }
-          if (await request(payload)) {
+          const result = await request(payload);
+          if (result) {
             form.reset();
             kind = link ? "link" : "";
             selected = subSelected = "";
@@ -590,6 +624,11 @@
             $("coverPreview").hidden = true;
             if (coverURL) URL.revokeObjectURL(coverURL);
             $("uploadDialog").close();
+            alert(
+              result.queued
+                ? "Submitted for review. It will appear after approval."
+                : "Published successfully.",
+            );
           } else alert($("status").textContent);
         } catch (err) {
           alert("Upload failed: " + err.message);
@@ -693,13 +732,26 @@
           localStorage.setItem("nf-theme", t);
         } catch (e) {}
       };
-      if (typeof API === "string" && API.startsWith("https://")) request();
-      else {
+      function track(action, id) {
+        fetch(API, {
+          method: "POST",
+          keepalive: true,
+          body: JSON.stringify({ action, id, voter }),
+        }).catch(() => {});
+      }
+      if (typeof API === "string" && API.startsWith("https://")) {
+        request().then((x) => {
+          if (x) track("visit");
+        });
+      } else {
         $("library").replaceChildren();
         $("status").textContent = "Setup required: edit config.js.";
       }
 
       $("share").onclick = () => {
+        $("uploadDialog").querySelector("p").textContent = data.approval
+          ? "New submissions are reviewed before publication."
+          : "Choose what you want to share.";
         formEl.elements.mode.value = kind === "link" ? "link" : "pdf";
         syncMode();
         if (subSelected) $("category").value = subSelected;
