@@ -1688,3 +1688,183 @@ dialog textarea {
     font-size: 11px;
   }
 }
+
+/* PDF transfer panel */
+#uploadDialog.transferring > :not(#transferPanel) {
+  display: none;
+}
+#transferPanel {
+  outline: none;
+  font-variant-numeric: tabular-nums;
+  --progress: var(--blue);
+}
+.transferTop,
+.transferStats {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.transferGlyph {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  flex-shrink: 0;
+  color: var(--progress);
+  background: var(--soft);
+  border-radius: 16px;
+}
+.transferInfo {
+  min-width: 0;
+  flex: 1;
+}
+#transferTitle {
+  margin: 0 0 4px;
+  line-height: 1.25;
+  font-size: 19px;
+}
+#transferName {
+  color: var(--mute);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#transferPercent {
+  color: var(--progress);
+  font-size: 26px;
+  letter-spacing: -1px;
+  line-height: 1.1;
+}
+#transferBar {
+  position: relative;
+  overflow: hidden;
+  margin: 24px 0 9px;
+  height: 11px;
+  border-radius: 20px;
+  background: var(--soft);
+}
+#transferBar div {
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #6236ed, #9973ff);
+  transition: width 0.35s ease;
+}
+#transferPanel.running #transferBar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 32%,
+    #ffffff80 50%,
+    transparent 68%
+  );
+  animation: nfShine 1.55s ease-in-out infinite;
+}
+#transferPanel.running #sendArrow {
+  animation: nfLift 1.25s ease-in-out infinite;
+}
+#transferPanel.waiting #transferBar::before {
+  content: "";
+  position: absolute;
+  inset: 0 65% 0 0;
+  border-radius: inherit;
+  background: var(--progress);
+  animation: nfSweep 1.45s ease-in-out infinite alternate;
+}
+@keyframes nfShine {
+  from {
+    transform: translateX(-70%);
+  }
+  to {
+    transform: translateX(70%);
+  }
+}
+@keyframes nfSweep {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(186%);
+  }
+}
+@keyframes nfLift {
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+.transferStats {
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mute);
+}
+#transferHint {
+  margin-top: 20px;
+  padding: 13px 15px;
+  font-size: 14px;
+  background: var(--bg);
+  border-radius: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+#transferAction {
+  width: 100%;
+  margin: 18px 0 0;
+}
+#transferPanel:not(.done) #sendDone,
+#transferPanel:not(.failed) #sendError,
+#transferPanel:not(.running) #sendArrow {
+  display: none;
+}
+#transferPanel.done {
+  --progress: #13825d;
+}
+#transferPanel.failed {
+  --progress: #c23342;
+}
+[data-theme="dark"] #transferPanel.done {
+  --progress: #68e4ad;
+}
+[data-theme="dark"] #transferPanel.failed {
+  --progress: #ff959e;
+}
+#transferPanel.done #transferBar div {
+  background: var(--progress);
+}
+#transferPanel.failed #transferHint {
+  color: var(--progress);
+}
+@media (max-width: 460px) {
+  #uploadDialog.transferring {
+    padding: 20px 16px;
+  }
+  .transferTop {
+    gap: 10px;
+  }
+  .transferGlyph {
+    width: 38px;
+    height: 40px;
+    border-radius: 12px;
+  }
+  #transferTitle {
+    font-size: 16px;
+  }
+  #transferPercent {
+    font-size: 21px;
+  }
+  .transferStats {
+    gap: 6px;
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #transferPanel *,
+  #transferBar::before,
+  #transferBar::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

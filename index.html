@@ -9,7 +9,7 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,800&family=Caveat:wght@600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=community12" />
+    <link rel="stylesheet" href="style.css?v=transfer1" />
     <script>
       let t;
       try {
@@ -451,6 +451,55 @@
           Cancel
         </button>
       </form>
+      <section
+        id="transferPanel"
+        hidden
+        tabindex="-1"
+        aria-labelledby="transferTitle"
+      >
+        <div class="transferTop">
+          <div class="transferGlyph" aria-hidden="true">
+            <svg
+              width="27"
+              height="27"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                id="sendArrow"
+                d="M12 15V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"
+              />
+              <path id="sendDone" d="m4 12 5 5L20 6" />
+              <path id="sendError" d="M12 5v9m0 4v.5" />
+            </svg>
+          </div>
+          <div class="transferInfo">
+            <h2 id="transferTitle" aria-live="polite">Uploading PDF</h2>
+            <div id="transferName" dir="auto"></div>
+          </div>
+          <strong id="transferPercent"></strong>
+        </div>
+        <div
+          id="transferBar"
+          role="progressbar"
+          aria-label="PDF uploaded"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        >
+          <div></div>
+        </div>
+        <div class="transferStats">
+          <span id="transferBytes"></span><span id="transferTime"></span>
+        </div>
+        <div id="transferHint" role="status"></div>
+        <button id="transferAction" class="secondary" type="button">
+          Cancel upload
+        </button>
+      </section>
     </dialog>
     <dialog id="unlock">
       <span class="lockicon" id="lockicon"></span>
@@ -713,7 +762,8 @@
               });
               const byline = el("small", n.author || "Anonymous", card);
               if (n.verified) badge(byline);
-              if (n.date) byline.append(" · " + new Date(n.date).toLocaleDateString());
+              if (n.date)
+                byline.append(" · " + new Date(n.date).toLocaleDateString());
               const openResource = btn(
                 card,
                 n.locked ? "Unlock" : n.url ? "Open link ↗" : "View PDF ↗",
@@ -1194,8 +1244,226 @@
       formEl
         .querySelectorAll("[name=mode]")
         .forEach((r) => (r.onchange = syncMode));
+      const panel = $("transferPanel"),
+        uploadBox = $("uploadDialog");
+      let currentUpload = null;
+      const unit = 256 * 1024;
+      function bytesText(n) {
+        if (n < 1024) return n + " B";
+        if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
+        return (n / 1048576).toFixed(2) + " MB";
+      }
+      function progress(sent, size) {
+        const percent = Math.floor((100 * sent) / size);
+        $("transferPercent").textContent = percent + "%";
+        $("transferBar").setAttribute("aria-valuenow", percent);
+        $("transferBar").firstElementChild.style.width = percent + "%";
+        $("transferBytes").textContent =
+          bytesText(sent) + " of " + bytesText(size);
+      }
+      function backToForm() {
+        panel.hidden = true;
+        uploadBox.classList.remove("transferring");
+        formEl.querySelector("button").focus();
+      }
+      uploadBox.addEventListener("cancel", (e) => {
+        if (currentUpload) e.preventDefault();
+      });
+      uploadBox.addEventListener("close", () => {
+        panel.hidden = true;
+        uploadBox.classList.remove("transferring");
+      });
+      $("transferAction").onclick = () => {
+        if (currentUpload) {
+          if (!currentUpload.final) currentUpload.controller.abort();
+        } else if (panel.classList.contains("done")) uploadBox.close();
+        else backToForm();
+      };
+      async function sendPdf(file, cover, payload) {
+        const job = { controller: new AbortController(), final: false };
+        currentUpload = job;
+        const signal = job.controller.signal,
+          start = performance.now();
+        const action = $("transferAction"),
+          heading = $("transferTitle");
+        const hint = $("transferHint");
+        const multipart = data.pdfProgress === 1 && file.size > unit;
+        const clock = () => {
+          const t = Math.floor((performance.now() - start) / 1000);
+          $("transferTime").textContent =
+            Math.floor(t / 60) +
+            ":" +
+            String(t % 60).padStart(2, "0") +
+            " elapsed";
+        };
+        clock();
+        const interval = setInterval(clock, 1000);
+        uploadBox.classList.add("transferring");
+        panel.hidden = false;
+        panel.className = "running waiting";
+        heading.textContent = "Preparing PDF";
+        $("transferName").textContent = file.name;
+        $("transferName").title = file.name;
+        $("transferBar").firstElementChild.style.width = "0%";
+        $("transferBar").removeAttribute("aria-valuenow");
+        $("transferPercent").textContent = "";
+        $("transferBytes").textContent = bytesText(file.size);
+        action.className = "secondary";
+        action.hidden = false;
+        action.textContent = "Cancel upload";
+        hint.textContent = "Checking your file. Keep this tab open.";
+        uploadBox.scrollTop = 0;
+        panel.focus();
+        let timedOut = false;
+        try {
+          if (file.size < 5 || (await file.slice(0, 5).text()) !== "%PDF-")
+            throw Error("Choose a valid PDF file.");
+          if (cover.size) {
+            payload.coverData = await read64(cover);
+            payload.coverType = cover.type;
+          }
+          const step =
+            Math.min(16, Math.max(1, Math.ceil(file.size / (unit * 14)))) *
+            unit;
+          let offset = 0,
+            transfer = "";
+          if (multipart) {
+            panel.classList.remove("waiting");
+            progress(0, file.size);
+          }
+          while (offset < file.size) {
+            signal.throwIfAborted();
+            // A small first part gives feedback early on slow connections.
+            const end = multipart
+              ? Math.min(
+                  file.size,
+                  offset + (offset ? step : Math.min(step, 2 * unit)),
+                )
+              : file.size;
+            const last = end === file.size;
+            const chunk = await read64(file.slice(offset, end));
+            signal.throwIfAborted();
+            const packet = last
+              ? { ...payload }
+              : {
+                  title: payload.title,
+                  section: payload.section,
+                  requestId: payload.requestId,
+                  author: payload.author,
+                  anonymous: payload.anonymous,
+                };
+            packet.data = chunk;
+            if (multipart)
+              Object.assign(packet, {
+                action:
+                  payload.action === "protectedPDF"
+                    ? "protectedPart"
+                    : "pdfPart",
+                total: file.size,
+                offset,
+                transfer,
+                finalPart: last,
+              });
+            job.final = last;
+            action.hidden = last;
+            heading.textContent =
+              last && multipart ? "Finishing upload" : "Uploading PDF";
+            hint.textContent = last
+              ? multipart
+                ? "Sending the last part and saving your note. Keep this tab open."
+                : "Sending your PDF and saving your note. Keep this tab open."
+              : "Progress updates as Google Drive confirms each part. Keep this tab open.";
+            const timeout = setTimeout(() => {
+              timedOut = true;
+              job.controller.abort();
+            }, 300000);
+            let result;
+            try {
+              const response = await fetch(API, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain" },
+                body: JSON.stringify(packet),
+                signal,
+              });
+              if (!response.ok)
+                throw Error("The server did not confirm the upload.");
+              result = await response.json();
+            } finally {
+              clearTimeout(timeout);
+            }
+            signal.throwIfAborted();
+            if (result.error) throw Error(String(result.error));
+            if (result.maintenance)
+              throw Error(
+                "The library is under maintenance. Please try later.",
+              );
+            if (!result.ok)
+              throw Error("The server did not confirm the upload.");
+            if (last) {
+              if (
+                !Array.isArray(result.notes) ||
+                !Array.isArray(result.sections)
+              )
+                throw Error(
+                  "No confirmation received. Check the library before retrying.",
+                );
+              data = result;
+              panel.className = "done";
+              progress(file.size, file.size);
+              heading.textContent = "Upload complete";
+              hint.textContent = result.queued
+                ? "Submitted for review. Your PDF will appear after approval."
+                : "Your PDF has been published in the library.";
+              action.className = "";
+              action.textContent = "Done";
+              action.hidden = false;
+              action.focus();
+              $("status").textContent = "";
+              return result;
+            }
+            if (
+              !Number.isInteger(result.received) ||
+              result.received <= offset ||
+              result.received > end ||
+              !result.transfer ||
+              (transfer && result.transfer !== transfer)
+            ) {
+              throw Error("Drive could not confirm the uploaded bytes.");
+            }
+            offset = result.received;
+            transfer = result.transfer;
+            progress(offset, file.size);
+          }
+        } catch (error) {
+          if (signal.aborted && !timedOut) {
+            backToForm();
+            flash("Upload cancelled.");
+          } else {
+            panel.className = "failed";
+            heading.textContent = "Upload interrupted";
+            hint.textContent =
+              timedOut ||
+              error instanceof TypeError ||
+              error instanceof SyntaxError
+                ? job.final
+                  ? "No confirmation received. Check the library or approval queue before retrying."
+                  : "Connection interrupted. Check your internet connection and try again."
+                : error.message ||
+                  "The PDF could not be read. Choose the file again.";
+            action.hidden = false;
+            action.textContent = "Back to form";
+            action.focus();
+          }
+          return null;
+        } finally {
+          clearInterval(interval);
+          clock();
+          currentUpload = null;
+        }
+      }
       $("upload").onsubmit = async (e) => {
         e.preventDefault();
+        if (currentUpload || !panel.hidden) return;
         const form = e.target,
           f = new FormData(form),
           file = f.get("file"),
@@ -1243,13 +1511,15 @@
               : { author: f.get("author"), contributorKey: contributorKey() }),
             requestId: answering,
             section: $("category").value,
-            ...(link ? { url: url.href } : { data: await read64(file) }),
+            ...(link ? { url: url.href } : {}),
           };
-          if (cover.size) {
+          if (link && cover.size) {
             payload.coverData = await read64(cover);
             payload.coverType = cover.type;
           }
-          const result = await request(payload);
+          const result = link
+            ? await request(payload)
+            : await sendPdf(file, cover, payload);
           if (result) {
             form.reset();
             setAnonymous();
@@ -1263,13 +1533,15 @@
             savedOnly = false;
             $("search").value = "";
             render();
-            $("uploadDialog").close();
-            alert(
-              result.queued
-                ? "Submitted for review. It will appear after approval."
-                : "Published successfully.",
-            );
-          } else alert($("status").textContent);
+            if (link) {
+              $("uploadDialog").close();
+              alert(
+                result.queued
+                  ? "Submitted for review. It will appear after approval."
+                  : "Published successfully.",
+              );
+            }
+          } else if (link) alert($("status").textContent);
         } catch (err) {
           alert("Upload failed: " + err.message);
         } finally {
