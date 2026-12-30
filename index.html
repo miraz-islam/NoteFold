@@ -138,8 +138,8 @@
           <div id="notices"></div>
         </section>
         <section id="admin" hidden><div id="manage"></div></section>
-        <div class="heading">
-          <h2>
+        <div class="heading" id="resourceHeading">
+          <h2 tabindex="-1">
             <span id="results">Recent uploads</span> <small id="total"></small>
           </h2>
           <div>
@@ -610,14 +610,37 @@
           render();
         }
       }, 15000);
+      // Only explicit browsing actions should move the page, never a data refresh.
+      function scrollToBrowseContent(showSubsections, event) {
+        $("noticePanel").hidden = true;
+        $("noticeTab").classList.remove("active");
+        requestAnimationFrame(() => {
+          if ($("libraryView").hidden || document.querySelector("dialog[open]")) return;
+          const filters = $("subfilters");
+          const target = showSubsections && filters.childElementCount
+            ? filters : $("resourceHeading");
+          const header = document.querySelector("header");
+          const offset = ["sticky", "fixed"].includes(getComputedStyle(header).position)
+            ? header.getBoundingClientRect().height : 0;
+          if (event.detail === 0) {
+            target.querySelector("button, h2").focus({ preventScroll: true });
+          }
+          window.scrollTo({
+            top: window.scrollY + target.getBoundingClientRect().top - offset - 16,
+            behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? "instant" : "smooth",
+          });
+        });
+      }
       function render() {
         $("collections").replaceChildren();
         for (const s of data.sections.filter((s) => !s.parent)) {
-          const b = btn($("collections"), s.title, () => {
+          const b = btn($("collections"), s.title, (event) => {
             selected = selected === s.id ? "" : s.id;
             subSelected = "";
             savedOnly = false;
             render();
+            scrollToBrowseContent(true, event);
           });
           b.classList.toggle("active", selected === s.id);
           b.append(
@@ -636,9 +659,10 @@
           for (const sub of data.sections.filter(
             (x) => x.parent === selected,
           )) {
-            const b = btn($("subfilters"), sub.title, () => {
+            const b = btn($("subfilters"), sub.title, (event) => {
               subSelected = subSelected === sub.id ? "" : sub.id;
               render();
+              scrollToBrowseContent(false, event);
             });
             b.classList.toggle("active", subSelected === sub.id);
           }
@@ -1685,10 +1709,11 @@
         if (!$("noticePanel").hidden)
           $("noticePanel").scrollIntoView({ block: "center" });
       };
-      $("clearFilter").onclick = () => {
+      $("clearFilter").onclick = (event) => {
         kind = "";
         $("search").value = "";
         $("all").click();
+        scrollToBrowseContent(false, event);
       };
       document.addEventListener("keydown", (e) => {
         if (
