@@ -9,7 +9,7 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,800&family=Caveat:wght@600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=transfer1" />
+    <link rel="stylesheet" href="style.css?v=portfolio1" />
     <script>
       let t;
       try {
@@ -260,16 +260,41 @@
             <p class="subtle">
               Ranked by published resources, then thanks and helpful votes.
             </p>
+            <button class="softBtn" id="editPortfolio">My portfolio</button>
             <div id="leaders"></div>
             <button id="expandRank" class="softBtn" hidden>Show all</button>
             <p class="subtle">
-              Use your email and private contributor ID on any device to share under the same verified profile.
+              Select a name marked ↗ to open the contributor’s portfolio in a new tab.
             </p>
           </section>
         </div>
       </section>
     </main>
     <div role="status" id="clubToast"></div>
+    <dialog id="portfolioDialog" aria-labelledby="portfolioTitle">
+      <form id="portfolioForm">
+        <h2 id="portfolioTitle">My portfolio</h2>
+        <p>Verified contributors can share one public link on their name in Top contributors.</p>
+        <label id="portfolioEmailLabel">Email
+          <input id="portfolioEmail" type="email" maxlength="254" autocomplete="email" required>
+        </label>
+        <label id="portfolioIdLabel">Private contributor ID
+          <input id="portfolioId" type="password" autocomplete="off" maxlength="40" required>
+        </label>
+        <label id="portfolioNameLabel" hidden>Contributor name
+          <input id="portfolioName" maxlength="200" placeholder="Exact name used on this browser" required disabled>
+        </label>
+        <label class="anonLabel"><input type="checkbox" id="portfolioBrowser"> I was verified on this browser without an ID</label>
+        <label>Portfolio URL
+          <input id="portfolioUrl" type="url" maxlength="2048" placeholder="https://example.com" required>
+        </label>
+        <small>Saving replaces your previous link. Use a public HTTPS address.</small>
+        <p class="formError" role="alert"></p>
+        <button type="submit">Save link</button>
+        <button type="submit" value="remove" class="secondary" formnovalidate>Remove link</button>
+        <button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancel</button>
+      </form>
+    </dialog>
     <dialog id="askDialog">
       <form id="askForm">
         <h2>Request a note</h2>
@@ -1099,7 +1124,16 @@
           r.className = "leaderRow";
           chip(r, String(i + 1).padStart(2, "0"), "place");
           const body = el("div", "", r);
-          const name = el("strong", u.name, body);
+          const url = u.verified && u.portfolio && safeLink(u.portfolio);
+          const name = el(url ? "a" : "strong", u.name, body);
+          if (url) {
+            name.className = "portfolioLink";
+            name.href = url.href;
+            name.target = "_blank";
+            name.rel = "noopener noreferrer nofollow ugc";
+            name.title = "Open " + url.hostname + " in a new tab";
+            name.setAttribute("aria-label", u.name + " · Verified contributor · Open portfolio in a new tab");
+          }
           if (u.verified) badge(name);
           el(
             "small",
@@ -1122,6 +1156,58 @@
             leaders,
           ).className = "clubEmpty";
       }
+      const pf = $("portfolioForm"), pd = $("portfolioDialog");
+      function portfolioMode() {
+        const browser = $("portfolioBrowser").checked;
+        for (const field of ["portfolioEmail","portfolioId","portfolioName"]) {
+          const hide = field === "portfolioName" ? !browser : browser;
+          $(field).disabled = hide;
+          $(field + "Label").hidden = hide;
+          if (hide) $(field).value = "";
+        }
+        pf.querySelector(".formError").textContent = "";
+      }
+      $("portfolioBrowser").onchange = portfolioMode;
+      $("editPortfolio").onclick = () => {
+        pf.reset();
+        portfolioMode();
+        pd.showModal();
+      };
+      pd.onclose = () => pf.reset();
+      pf.onsubmit = async e => {
+        e.preventDefault();
+        if (pf.dataset.saving) return;
+        const remove = e.submitter?.value === "remove";
+        const error = pf.querySelector(".formError");
+        const browser = $("portfolioBrowser").checked;
+        for (const field of ["portfolioEmail","portfolioId","portfolioName"])
+          if (!$(field).disabled && !$(field).reportValidity()) return;
+        const url = safeLink($("portfolioUrl").value.trim());
+        if (!remove && !url) {
+          error.textContent = "Use a full public HTTPS link.";
+          return;
+        }
+        if (remove && !confirm("Remove your public portfolio link?")) return;
+        const auth = browser
+          ? { browserProfile:true, name:$("portfolioName").value.trim(), contributorKey:localStorage.getItem("nf-credit-v1") }
+          : { email:$("portfolioEmail").value.trim(), contributorId:$("portfolioId").value.trim() };
+        pf.dataset.saving = "1";
+        error.textContent = "";
+        const submit = pf.querySelector("button");
+        submit.textContent = "Saving…";
+        pf.querySelectorAll("button").forEach(b=>b.disabled=true);
+        try {
+          const x = await request({action:"portfolio", task:remove?"remove":"save", portfolio:remove?"":url.href, ...auth});
+          if (!x?.ok) { error.textContent = $("status").textContent || "Could not update portfolio."; return; }
+          pd.close();
+          flash(remove ? "Portfolio link removed." : "Portfolio link saved.");
+        } finally {
+          delete pf.dataset.saving;
+          submit.textContent = "Save link";
+          pf.querySelectorAll("button").forEach(b=>b.disabled=false);
+        }
+      };
+      pd.oncancel = e => { if (pf.dataset.saving) e.preventDefault(); };
       $("expandRank").onclick = () => {
         showAll = !showAll;
         drawClub();

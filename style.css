@@ -1868,3 +1868,12 @@ dialog textarea {
     transition: none !important;
   }
 }
+
+#editPortfolio { margin: 0 0 14px; }
+.portfolioLink { color:var(--blue); font-weight:800; text-decoration:none; overflow-wrap:anywhere; }
+.portfolioLink::after { content:" ↗"; font-size:.9em; }
+.portfolioLink:hover, .portfolioLink:focus-visible { text-decoration:underline; text-underline-offset:3px; }
+#portfolioForm button[value="remove"] {color:#ba3047}
+[data-theme="dark"] #portfolioForm button[value="remove"] {color:#ffa1b4}
+#portfolioForm .anonLabel {margin:12px 0}
+#portfolioForm button {margin-top:6px}
