@@ -1016,11 +1016,49 @@
           email.type = "email";
           email.required = true;
           email.maxLength = 254;
-          el(form,"button","Create ID").type = "submit";
+          const custom = el(el(form,"label","Custom contributor ID (optional)"),"input");
+          custom.id = "customContributorId";
+          custom.autocomplete = "off";
+          custom.spellcheck = false;
+          custom.placeholder = "Leave blank to generate a random ID";
+          custom.minLength = 5;
+          custom.maxLength = 20;
+          const guide = el(form,"small","Use 5–20 letters, numbers, dots, underscores or hyphens. IDs ignore case. Choose a private, hard-to-guess ID.");
+          guide.id = "customGuide";
+          custom.setAttribute("aria-describedby",guide.id);
+          custom.oninput = () => custom.setCustomValidity("");
+          const actions = el(form,"div","","actions");
+          actions.style.marginTop = "16px";
+          const submit = el(actions,"button","Create ID");
+          submit.type = "submit";
+          let target = null;
+          const cancel = btn(actions,"Cancel",()=>selectProfile(null));
+          cancel.hidden = true;
+          function selectProfile(u) {
+            target = u;
+            name.value = u?.name || "";
+            email.value = u?.email || "";
+            name.readOnly = email.readOnly = !!u;
+            custom.value = "";
+            custom.setCustomValidity("");
+            submit.textContent = u ? (u.active ? "Save replacement" : "Save ID") : "Create ID";
+            cancel.hidden = !u;
+            s.querySelector("h2").textContent = u?.active ? "Replace contributor ID" : "Issue a contributor ID";
+            s.scrollIntoView({block:"start"});
+            (u ? custom : name).focus({preventScroll:true});
+          }
           form.onsubmit = e => {
             e.preventDefault();
-            confirmRun("Create an ID for " + name.value + " at " + email.value + "?",clubPage,
-              {task:"issue",name:name.value,email:email.value});
+            const customId = custom.value.trim();
+            if (custom.value && !/^[A-Za-z0-9._-]{5,20}$/.test(customId)) {
+              custom.setCustomValidity("Use 5–20 letters, numbers, dots, underscores or hyphens.");
+              custom.reportValidity();
+              return;
+            }
+            const warning = target?.active ? "This disables the old ID. " : "";
+            const choice = customId ? "Save the custom ID" : "Generate a random ID";
+            confirmRun(warning + choice + " for " + name.value + " at " + email.value + "?", clubPage,
+              {task:customId ? "custom" : "issue",customId,id:target?.id,name:name.value,email:email.value});
           };
           const list = box("Contributor directory");
           const search = el(list,"input");
@@ -1036,8 +1074,7 @@
               if (u.active) el(actions,"span",u.verified?"Verified":"ID issued","tag");
               const duplicate = !u.active && d.contacts.some(x=>x.active && x.email===u.email);
               if (duplicate) { el(actions,"small","This email already has an ID."); continue; }
-              btn(actions,u.active?"Replace ID":"Issue ID",()=>confirmRun(
-                (u.active?"Invalidate the previous ID and issue a new one for ":"Issue an ID for ")+u.name+" · "+u.email+"?",clubPage,{task:"issue",id:u.id}),"");
+              btn(actions,u.active?"Replace ID":"Issue ID",()=>selectProfile(u),"");
               if (u.active) btn(actions,"Revoke ID",()=>confirmRun(
                 "Disable this ID and remove the badge for "+u.name+"?",clubPage,{task:"revoke",id:u.id}),"danger");
             }
