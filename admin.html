@@ -535,6 +535,17 @@
         <div id="content"></div>
       </main>
     </div>
+    <dialog id="issuedDialog">
+      <h2>Contributor ID created</h2>
+      <p id="recipient"></p>
+      <p>Copy this private ID now and email it manually to the address above. It will only be shown once.</p>
+      <input id="issuedCode" readonly aria-label="Private contributor ID" style="font:14px monospace" onclick="this.select()" />
+      <div class="actions" style="margin-top:16px">
+        <button id="copyCode">Copy ID</button>
+        <button class="alt" onclick="this.closest('dialog').close()">Close</button>
+      </div>
+      <small id="copyOutcome" role="status"></small>
+    </dialog>
     <dialog id="secret">
       <h2>Note password</h2>
       <p>Share only with intended readers.</p>
@@ -579,7 +590,20 @@
         $("msg").textContent = t;
         if (t) timer = setTimeout(() => msg(""), 5500);
       }
+      $("issuedDialog").onclose = () => {
+        $("issuedCode").value = $("recipient").textContent = $("copyOutcome").textContent = "";
+      };
+      $("copyCode").onclick = async () => {
+        $("issuedCode").select();
+        try {
+          await navigator.clipboard.writeText($("issuedCode").value);
+          $("copyOutcome").textContent = "ID copied. No email has been sent.";
+        } catch {
+          $("copyOutcome").textContent = "Copy the selected ID manually.";
+        }
+      };
       function reset() {
+        $("issuedDialog").close();
         token = "";
         d = null;
         $("app").hidden = true;
@@ -633,11 +657,18 @@
           if (warning) x = await api("dashboard");
           if (!x.days || !x.me)
             throw Error("Deploy the new Apps Script version first.");
+          const issued = x.issued;
+          delete x.issued;
           d = x;
           $("modal").close();
           $("login").hidden = true;
           $("app").hidden = false;
           render();
+          if (issued) {
+            $("recipient").textContent = issued.name + " · " + issued.email;
+            $("issuedCode").value = issued.code;
+            $("issuedDialog").showModal();
+          }
           msg(
             warning || (["dashboard", "login"].includes(action) ? "" : "Saved"),
           );
@@ -708,6 +739,7 @@
         Community: {
           moderateRequests: "Moderate note requests",
           handleCorrections: "Review and resolve corrections",
+          manageContributorIds: "View uploader emails (including anonymous) and manage contributor IDs",
           verifyContributors: "Award or revoke verified badges",
         },
         Submissions: {
@@ -753,6 +785,7 @@
             "moderateRequests",
             "handleCorrections",
             "verifyContributors",
+            "manageContributorIds",
           ),
           Sections: can("section", "rename", "move", "deleteSection"),
           Notices: can("notice", "deleteNotice"),
@@ -956,6 +989,7 @@
           ["moderateRequests", "Requests"],
           ["handleCorrections", "Corrections"],
           ["verifyContributors", "Contributors"],
+          ["manageContributorIds", "Contributor IDs"],
         ].filter(([k]) => can(k));
         if (!tabs.some((t) => t[0] === clubPage)) clubPage = tabs[0][0];
         const bar = el(root, "div", "", "actions");
@@ -970,7 +1004,51 @@
             },
             k === clubPage ? "" : "alt",
           );
-        if (clubPage === "moderateRequests") {
+        if (clubPage === "manageContributorIds") {
+          const s = box("Issue a contributor ID");
+          if (!d.contacts) return el(s,"p","Deploy the updated Apps Script first.");
+          el(s,"p","Check the recipient before issuing an ID. For an existing upload, use its row below to keep the same profile. The badge activates on the first matching upload.");
+          const form = el(s,"form");
+          const name = el(el(form,"label","Public name"),"input");
+          name.required = true;
+          name.maxLength = 200;
+          const email = el(el(form,"label","Contributor email"),"input");
+          email.type = "email";
+          email.required = true;
+          email.maxLength = 254;
+          el(form,"button","Create ID").type = "submit";
+          form.onsubmit = e => {
+            e.preventDefault();
+            confirmRun("Create an ID for " + name.value + " at " + email.value + "?",clubPage,
+              {task:"issue",name:name.value,email:email.value});
+          };
+          const list = box("Contributor directory");
+          const search = el(list,"input");
+          search.type="search";
+          search.placeholder="Find by name or email";
+          const results = el(list,"div");
+          search.oninput = () => {
+            results.replaceChildren();
+            const matches = d.contacts.filter(u=>(u.name+" "+u.email).toLowerCase().includes(search.value.trim().toLowerCase()));
+            if (!matches.length) el(results,"p","No matching contributors.");
+            for (const u of matches) {
+              const actions = row(results,u.name,u.email+" · "+u.count+" uploads"+(u.sample?" · "+u.sample:""));
+              if (u.active) el(actions,"span",u.verified?"Verified":"ID issued","tag");
+              const duplicate = !u.active && d.contacts.some(x=>x.active && x.email===u.email);
+              if (duplicate) { el(actions,"small","This email already has an ID."); continue; }
+              btn(actions,u.active?"Replace ID":"Issue ID",()=>confirmRun(
+                (u.active?"Invalidate the previous ID and issue a new one for ":"Issue an ID for ")+u.name+" · "+u.email+"?",clubPage,{task:"issue",id:u.id}),"");
+              if (u.active) btn(actions,"Revoke ID",()=>confirmRun(
+                "Disable this ID and remove the badge for "+u.name+"?",clubPage,{task:"revoke",id:u.id}),"danger");
+            }
+          };
+          search.oninput();
+          if (d.anonymousContacts?.length) {
+            const anon = box("Anonymous uploads · private contacts");
+            el(anon,"p","These emails are private. Anonymous uploads stay off the leaderboard.");
+            for (const a of d.anonymousContacts) row(anon,a.title,a.email);
+          }
+        } else if (clubPage === "moderateRequests") {
           const s = box("Note requests");
           el(
             s,
@@ -1082,6 +1160,10 @@
                 u.example,
             );
             if (u.legacy) continue;
+            if (d.contacts?.some(x=>x.id===u.id && x.active)) {
+              el(a,"span",u.verified?"Verified via ID":"ID issued","tag");
+              continue;
+            }
             if (u.verified) el(a, "span", "Verified", "tag");
             btn(
               a,

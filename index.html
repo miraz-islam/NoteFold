@@ -263,8 +263,7 @@
             <div id="leaders"></div>
             <button id="expandRank" class="softBtn" hidden>Show all</button>
             <p class="subtle">
-              Verified badges are awarded by the library team. Use the same
-              browser and name to keep your contributor profile.
+              Use your email and private contributor ID on any device to share under the same verified profile.
             </p>
           </section>
         </div>
@@ -418,7 +417,15 @@
         ><small id="anonInfo" hidden
           >Your name will not appear. Remove identifying details from the file,
           cover and links yourself.</small
-        ><label id="byline"
+        ><label>Email (required)
+          <input type="email" name="email" required maxlength="254" autocomplete="email" placeholder="you@example.com" />
+        </label>
+        <small>Only the owner and authorized admins can see your email, including on anonymous uploads.</small>
+        <label id="idField">Contributor ID (optional)
+          <input type="password" name="contributorId" maxlength="40" autocomplete="off" spellcheck="false" placeholder="NF-…" />
+          <small>Use the private ID emailed by the team for a verified badge on any device. Your registered name will be shown.</small>
+        </label>
+        <label id="byline"
           >Contributor<input
             name="author"
             placeholder="Your name"
@@ -1208,12 +1215,17 @@
       }
       function setAnonymous() {
         const anon = $("anon").checked;
-        formEl.elements.author.disabled = anon;
-        $("byline").hidden = anon;
+        const id = formEl.elements.contributorId;
+        if (anon) id.value = "";
+        id.disabled = anon;
+        $("idField").hidden = anon;
+        formEl.elements.author.disabled = anon || !!id.value.trim();
+        $("byline").hidden = formEl.elements.author.disabled;
         $("anonInfo").hidden = !anon;
         if (anon) formEl.elements.author.value = "";
       }
       $("anon").onchange = setAnonymous;
+      formEl.elements.contributorId.oninput = setAnonymous;
       function startShare(q) {
         answering = q?.id || "";
         $("reply").hidden = !q;
@@ -1374,6 +1386,8 @@
                   section: payload.section,
                   requestId: payload.requestId,
                   author: payload.author,
+                  email: payload.email,
+                  contributorId: payload.contributorId,
                   anonymous: payload.anonymous,
                 };
             packet.data = chunk;
@@ -1493,6 +1507,8 @@
           file = f.get("file"),
           cover = f.get("cover"),
           b = form.querySelector("button");
+        if (!data.contributorIds) return alert("Please update the Apps Script deployment and refresh before sharing.");
+        const contributorId = String(f.get("contributorId") || "").trim();
         const link = f.get("mode") === "link",
           url = link ? safeLink(f.get("url")) : null;
         if (link && !url)
@@ -1530,8 +1546,10 @@
                 : "upload",
             ...(locked ? { code } : {}),
             title: f.get("title"),
+            email: f.get("email").trim(),
             ...($("anon").checked
               ? { anonymous: true, author: "Anonymous" }
+              : contributorId ? { contributorId }
               : { author: f.get("author"), contributorKey: contributorKey() }),
             requestId: answering,
             section: $("category").value,
