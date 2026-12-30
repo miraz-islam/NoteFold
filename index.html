@@ -415,12 +415,12 @@
         ><label class="anonLabel"
           ><input type="checkbox" id="anon" />Share anonymously</label
         ><small id="anonInfo" hidden
-          >Your name will not appear. Remove identifying details from the file,
+          >No name, email or contributor ID will be sent. Remove identifying details from the file,
           cover and links yourself.</small
-        ><label>Email (required)
+        ><label id="emailField">Email (required)
           <input type="email" name="email" required maxlength="254" autocomplete="email" placeholder="you@example.com" />
         </label>
-        <small>Only the owner and authorized admins can see your email, including on anonymous uploads.</small>
+        <small id="emailHelp">Only the owner and authorized admins can see your email.</small>
         <label id="idField">Contributor ID (optional)
           <input type="password" name="contributorId" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Private ID from your admin" />
           <small>Use the private ID emailed by the team for a verified badge on any device. Your registered name will be shown.</small>
@@ -1215,6 +1215,11 @@
       }
       function setAnonymous() {
         const anon = $("anon").checked;
+        const email = formEl.elements.email;
+        email.disabled = anon;
+        email.required = !anon;
+        if (anon) email.value = "";
+        $("emailField").hidden = $("emailHelp").hidden = anon;
         const id = formEl.elements.contributorId;
         if (anon) id.value = "";
         id.disabled = anon;
@@ -1546,7 +1551,7 @@
                 : "upload",
             ...(locked ? { code } : {}),
             title: f.get("title"),
-            email: f.get("email").trim(),
+            ...($("anon").checked ? {} : {email: f.get("email").trim()}),
             ...($("anon").checked
               ? { anonymous: true, author: "Anonymous" }
               : contributorId ? { contributorId }
